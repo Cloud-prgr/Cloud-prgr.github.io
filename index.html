@@ -1,11 +1,164 @@
-<!DOCTYPE html>
+Ayanami Rei:
 <html lang="ru">
 <head>
-    <meta charset="UTF-8">
-    <title>Заголовок страницы</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Регистрация и вход</title>
+<style>
+body {
+max-width: 400px;
+margin: 40px auto;
+padding: 0 16px;
+font: 16px system-ui, sans-serif;
+}
+form {
+  margin-bottom: 24px;
+  padding: 16px;
+  border: 1px solid #ddd;
+  border-radius: 8px;
+}
+
+label { display: block; margin: 12px 0 5px; }
+input, button {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 10px;
+  font: inherit;
+}
+button { margin-top: 16px; cursor: pointer; }
+#message { min-height: 1.5em; }
+ </style>
 </head>
 <body>
-    <h1>Привет, мир!</h1>
-    <p>Привет</p>
+<h1>Аккаунт</h1>
+<form id="register-form">
+<h2>Регистрация</h2>
+<label for="register-name">Имя</label>
+<input id="register-name" name="name" autocomplete="name" required>
+
+<label for="register-email">Email</label><input id="register-email" name="email" type="email"
+       autocomplete="email" required>
+
+<label for="register-password">Пароль</label><input id="register-password" name="password" type="password"
+       autocomplete="new-password" required>
+
+<button type="submit">Зарегистрироваться</button>
+ </form>
+<form id="login-form">
+<h2>Вход</h2>
+
+<label for="login-email">Email</label><input id="login-email" name="email" type="email"
+       autocomplete="email" required>
+
+<label for="login-password">Пароль</label><input id="login-password" name="password" type="password"
+       autocomplete="current-password" required>
+
+<button type="submit">Войти</button>
+<div style="margin-top: 24px; text-align: center;">
+  <p>Или войдите с помощью:</p>
+  
+  <button type="button" id="btn-google" style="margin-bottom: 8px; background: #db4437; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; cursor: pointer;">Войти с помощью Google</button>
+  
+  <button type="button" id="btn-github" style="margin-bottom: 8px; background: #24292e; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; cursor: pointer;">Войти с помощью GitHub</button>
+  
+  <button type="button" id="btn-apple" style="margin-bottom: 8px; background: #000; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; cursor: pointer;">Войти с помощью Apple</button>
+</div>
+ </form>
+<p id="message" role="status" aria-live="polite"></p>
+<script type="module">
+import { createClient } from
+"https://esm.sh/@supabase/supabase-js@2";
+const supabase = createClient(
+  "https://hykikywrvsqcckvdiedh.supabase.co",
+  "sb_publishable_dCt1AUXwyq37P1ikXJr9iA_ewcMbRf0"
+);
+
+const message = document.querySelector("#message");
+const registerForm = document.querySelector("#register-form");
+const loginForm = document.querySelector("#login-form");
+
+registerForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  message.textContent = "";
+
+  const name = document.querySelector("#register-name").value.trim();
+  const email = document.querySelector("#register-email").value.trim();
+  const password = document.querySelector("#register-password").value;
+
+  const { data, error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { name }
+    }
+  });
+
+  if (error) {
+    message.textContent = Ошибка регистрации: ${error.message};
+    return;
+  }
+
+  message.textContent = data.session
+    ? Регистрация успешна, ${name}!
+    : Регистрация успешна, ${name}! Проверьте почту и подтвердите email.;
+});
+
+loginForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  message.textContent = "";
+
+  const email = document.querySelector("#login-email").value.trim();
+  const password = document.querySelector("#login-password").value;
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password
+  });
+
+  if (error) {
+    message.textContent = Ошибка входа: ${error.message};
+    return;
+  }
+
+  const userName =
+    data.user?.user_metadata?.name ||
+    data.user?.user_metadata?.full_name ||
+    "Пользователь";
+
+  message.textContent = Вы вошли как ${userName} (${data.user.email});
+
+});
+
+// Функция должна быть доступна глобально или вызываться из обработчика
+async
+
+Ayanami Rei:
+function loginWithProvider(provider) {
+  console.log('Попытка входа через:', provider); // <-- Добавьте это для проверки
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: provider,
+    options: {
+      // Убедитесь, что здесь точно указан ваш локальный адрес с портом
+      redirectTo: 'http://127.0.0.1:5500/index.html' 
+    }
+  });
+
+  if (error) {
+    console.error('Ошибка OAuth:', error);
+    // Выведите ошибку на страницу, чтобы её было видно
+    document.getElementById('message').textContent = Ошибка: ${error.message};
+  } else {
+    console.log('Перенаправление на:', data.url);
+  }
+}
+// 2. Привязываем кнопки по их ID
+document.getElementById('btn-google').addEventListener('click', () => loginWithProvider('google'));
+document.getElementById('btn-github').addEventListener('click', () => loginWithProvider('github'));
+document.getElementById('btn-apple').addEventListener('click', () => loginWithProvider('apple'));
+
+// Привязка кнопки (если вы не используете onclick в HTML)
+// document.getElementById('github-btn').addEventListener('click', () => loginWithProvider('github'));
+ </script>
 </body>
 </html>
