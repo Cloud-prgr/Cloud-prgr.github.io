@@ -98,8 +98,8 @@ registerForm.addEventListener("submit", async (event) => {
   }
 
   message.textContent = data.session
-    ? Регистрация успешна, ${name}!
-    : Регистрация успешна, ${name}! Проверьте почту и подтвердите email.;
+    ? "Регистрация успешна, ${name}!"
+    : "Регистрация успешна, ${name}! Проверьте почту и подтвердите email.";
 });
 
 loginForm.addEventListener("submit", async (event) => {
@@ -115,7 +115,7 @@ loginForm.addEventListener("submit", async (event) => {
   });
 
   if (error) {
-    message.textContent = Ошибка входа: ${error.message};
+    message.textContent = "Ошибка входа: ${error.message}";
     return;
   }
 
@@ -124,7 +124,7 @@ loginForm.addEventListener("submit", async (event) => {
     data.user?.user_metadata?.full_name ||
     "Пользователь";
 
-  message.textContent = Вы вошли как ${userName} (${data.user.email});
+  message.textContent = "Вы вошли как ${userName} (${data.user.email})";
 
 });
 
