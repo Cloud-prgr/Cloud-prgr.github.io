@@ -93,7 +93,7 @@ registerForm.addEventListener("submit", async (event) => {
   });
 
   if (error) {
-    message.textContent = Ошибка регистрации: ${error.message};
+    message.textContent = "Ошибка регистрации: ${error.message}";
     return;
   }
 
