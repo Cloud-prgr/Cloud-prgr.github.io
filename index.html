@@ -228,17 +228,17 @@
 
         // Отслеживание авторизации
         supabase.auth.onAuthStateChange((event, session) => {
-
+        
             updateInterface(session?.user || null);
-
+        
             // Перенаправление только после нового успешного входа
             if (event === "SIGNED_IN") {
-
+        
                 showMessage("Авторизация успешна. Переход к репозиторию...");
-
+        
                 window.location.replace(repositoryUrl);
             }
-
+        
         });
 
         // Проверка текущей сессии
