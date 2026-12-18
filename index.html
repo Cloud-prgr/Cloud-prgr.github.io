@@ -267,6 +267,17 @@
             if (error) {
                 message.textContent = "Ошибка авторизации: " + error.message;
             }
+            // Переход в репозиторий после успешной авторизации
+            supabase.auth.onAuthStateChange((event, session) => {
+            
+                if (event === "SIGNED_IN" && session?.user) {
+            
+                    window.location.href =
+                        "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
+            
+                }
+            
+            });
         }
 
         // Кнопка Google
