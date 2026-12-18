@@ -274,23 +274,22 @@
     });
 
     // Вход через Google или GitHub
-    async function loginWithProvider(provider) {
+   async function loginWithProvider(provider) {
 
-        showMessage("Переход к авторизации...");
+    showMessage("Переход к авторизации...");
 
-        const { error } = await supabase.auth.signInWithOAuth({
-            provider: provider,
-            options: {
-                redirectTo: "https://github.com/Cloud-prgr/Cloud-prgr.github.io"
-            }
-        });
-
-        if (error) {
-            showMessage("Ошибка авторизации: " + error.message);
+    const { error } = await supabase.auth.signInWithOAuth({
+        provider: provider,
+        options: {
+            redirectTo: "https://cloud-prgr.github.io/"
         }
+    });
 
+    if (error) {
+        showMessage("Ошибка авторизации: " + error.message);
     }
 
+}
     document.getElementById("googleButton").addEventListener("click", () => {
         loginWithProvider("google");
     });
@@ -427,9 +426,17 @@
     await updateInterface(session?.user || null);
 
     // Отслеживание входа и выхода
-    supabase.auth.onAuthStateChange((event, session) => {
+supabase.auth.onAuthStateChange((event, session) => {
 
-        updateInterface(session?.user || null);
+    updateInterface(session?.user || null);
+
+    // После успешного входа открываем GitHub-репозиторий
+    if (event === "SIGNED_IN") {
+
+        window.location.href =
+            "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
+
+    }
 
     });
 
