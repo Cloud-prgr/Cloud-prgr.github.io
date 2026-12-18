@@ -110,19 +110,18 @@
             <div id="userBlock" class="hidden">
 
                 <h2>Вы успешно авторизованы!</h2>
-
-                <p>Теперь можно перейти к репозиторию:</p>
-
-                <a
-                    href="https://github.com/Cloud-prgr/Cloud-prgr.github.io"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                >
-                    Cloud-prgr.github.io
-                </a>
-
-                <p>Если переход не произошёл автоматически, нажмите на ссылку выше.</p>
-
+            
+                <p>Добро пожаловать на сайт!</p>
+            
+                <button class="github"
+                    onclick="window.open('https://github.com/Cloud-prgr/Cloud-prgr.github.io', '_blank')">
+                    Перейти к моему репозиторию GitHub
+                </button>
+            
+                <button id="logoutButton">
+                    Выйти из аккаунта
+                </button>
+            
             </div>
         </div>
 
@@ -231,16 +230,17 @@
         
             updateInterface(session?.user || null);
         
-            // Перенаправление только после нового успешного входа
-            if (event === "SIGNED_IN") {
+        });
+
+        document.getElementById("logoutButton").addEventListener("click", async () => {
+
+            const { error } = await supabase.auth.signOut();
         
-                showMessage("Авторизация успешна. Переход к репозиторию...");
-        
-                window.location.replace(repositoryUrl);
+            if (error) {
+                showMessage("Ошибка выхода: " + error.message);
             }
         
         });
-
         // Проверка текущей сессии
         const { data, error } = await supabase.auth.getSession();
 
