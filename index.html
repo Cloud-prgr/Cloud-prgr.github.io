@@ -1,178 +1,445 @@
+
+<!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Регистрация и вход!</title>
-<style>
-body {
-max-width: 400px;
-margin: 40px auto;
-padding: 0 16px;
-font: 16px system-ui, sans-serif;
-}
-form {
-  margin-bottom: 24px;
-  padding: 16px;
-  border: 1px solid #ddd;
-  border-radius: 8px;
-}
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Мой аккаунт — Supabase</title>
 
-label { display: block; margin: 12px 0 5px; }
-input, button {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 10px;
-  font: inherit;
-}
-button { margin-top: 16px; cursor: pointer; }
-#message { min-height: 1.5em; }
+    <style>
+        * {
+            box-sizing: border-box;
+        }
 
-/* Стили для новой кнопки Flutter */
-.flutter-btn {
-  display: block;
-  text-align: center;
-  text-decoration: none;
-  background-color: #02569B; /* Фирменный синий цвет Flutter */
-  color: white;
-  padding: 12px;
-  border-radius: 4px;
-  font-weight: bold;
-  margin-top: 24px;
-  transition: background-color 0.2s;
-}
-.flutter-btn:hover {
-  background-color: #01447A;
-}
- </style>
+        body {
+            margin: 0;
+            padding: 30px 16px;
+            font-family: Arial, sans-serif;
+            background: #f3f5f9;
+            color: #222;
+        }
+
+        .container {
+            max-width: 460px;
+            margin: 0 auto;
+        }
+
+        h1, h2 {
+            text-align: center;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            margin-bottom: 20px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #00000010;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 6px;
+        }
+
+        input, button, textarea {
+            width: 100%;
+            padding: 11px;
+            font: inherit;
+            border-radius: 6px;
+        }
+
+        input, textarea {
+            border: 1px solid #ccc;
+        }
+
+        button {
+            margin-top: 12px;
+            border: none;
+            background: #3978d6;
+            color: white;
+            cursor: pointer;
+        }
+
+        button:hover {
+            opacity: 0.88;
+        }
+
+        .google {
+            background: #db4437;
+        }
+
+        .github {
+            background: #24292e;
+        }
+
+        .logout {
+            background: #777;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        #message {
+            min-height: 24px;
+            text-align: center;
+            overflow-wrap: anywhere;
+        }
+
+        .record {
+            background: #f1f4f8;
+            padding: 12px;
+            margin-top: 10px;
+            border-radius: 6px;
+            overflow-wrap: anywhere;
+        }
+
+        .small {
+            color: #777;
+            font-size: 13px;
+        }
+    </style>
 </head>
+
 <body>
-<h1>Аккаунт</h1>
-<form id="register-form">
-<h2>Регистрация</h2>
-<label for="register-name">Имя</label>
-<input id="register-name" name="name" autocomplete="name" required>
 
-<label for="register-email">Email</label><input id="register-email" name="email" type="email"
-       autocomplete="email" required>
+<div class="container">
 
-<label for="register-password">Пароль</label><input id="register-password" name="password" type="password"
-       autocomplete="new-password" required>
+    <h1>Мой аккаунт</h1>
+    <p id="message">Подключение к Supabase...</p>
 
-<button type="submit">Зарегистрироваться</button>
- </form>
-<form id="login-form">
-<h2>Вход</h2>
+    <div id="authBlock">
 
-<label for="login-email">Email</label><input id="login-email" name="email" type="email"
-       autocomplete="email" required>
+        <div class="card">
+            <h2>Регистрация</h2>
 
-<label for="login-password">Пароль</label><input id="login-password" name="password" type="password"
-       autocomplete="current-password" required>
+            <form id="registerForm">
 
-<button type="submit">Войти</button>
-<div style="margin-top: 24px; text-align: center;">
-  <p>Или войдите с помощью:</p>
-  
-  <button type="button" id="btn-google" style="margin-bottom: 8px; background: #db4437; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; cursor: pointer;">Войти с помощью Google</button>
-  
-  <button type="button" id="btn-github" style="margin-bottom: 8px; background: #24292e; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; cursor: pointer;">Войти с помощью GitHub</button>
-  
-  <button type="button" id="btn-apple" style="margin-bottom: 8px; background: #000; color: white; border: none; padding: 10px; border-radius: 4px; width: 100%; cursor: pointer;">Войти с помощью Apple</button>
+                <label for="registerName">Имя</label>
+                <input id="registerName" required>
+
+                <label for="registerEmail">Email</label>
+                <input id="registerEmail" type="email" required>
+
+                <label for="registerPassword">Пароль</label>
+                <input id="registerPassword"
+                       type="password"
+                       minlength="6"
+                       required>
+
+                <button type="submit">Зарегистрироваться</button>
+
+            </form>
+        </div>
+
+        <div class="card">
+            <h2>Вход</h2>
+
+            <form id="loginForm">
+
+                <label for="loginEmail">Email</label>
+                <input id="loginEmail" type="email" required>
+
+                <label for="loginPassword">Пароль</label>
+                <input id="loginPassword" type="password" required>
+
+                <button type="submit">Войти</button>
+
+            </form>
+
+            <p style="text-align:center">Или войдите через:</p>
+
+            <button class="google" id="googleButton">
+                Войти через Google
+            </button>
+
+            <button class="github" id="githubButton">
+                Войти через GitHub
+            </button>
+        </div>
+
+    </div>
+
+    <div id="userBlock" class="hidden">
+
+        <div class="card">
+            <h2>Личный кабинет</h2>
+
+            <p>Пользователь: <b id="userName"></b></p>
+            <p>Email: <b id="userEmail"></b></p>
+
+            <button class="logout" id="logoutButton">
+                Выйти из аккаунта
+            </button>
+        </div>
+
+        <div class="card">
+            <h2>Моя база данных</h2>
+
+            <label for="recordText">Новая запись</label>
+            <textarea id="recordText"
+                      rows="3"
+                      placeholder="Введите текст записи"></textarea>
+
+            <button id="saveButton">Сохранить запись</button>
+
+            <h3>Мои записи</h3>
+            <div id="records">Загрузка...</div>
+        </div>
+
+    </div>
+
 </div>
- </form>
-<p id="message" role="status" aria-live="polite"></p>
-
-<!-- НОВАЯ КНОПКА ДЛЯ ПЕРЕХОДА ВО FLUTTER -->
-<!-- Замените https://lqwyt.github.io/ на актуальный адрес вашего Flutter-приложения -->
-<a href="https://lqwyt.github.io/build/web/" class="flutter-btn">Перейти в приложение Flutter</a>
 
 <script type="module">
-import { createClient } from
-"https://esm.sh/@supabase/supabase-js@2";
-const supabase = createClient(
-  "https://clevzrprezeqcgwjbysy.supabase.co",
-  "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
-);
 
-const message = document.querySelector("#message");
-const registerForm = document.querySelector("#register-form");
-const loginForm = document.querySelector("#login-form");
+    import { createClient } from
+        "https://esm.sh/@supabase/supabase-js@2";
 
-registerForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  message.textContent = "";
+    // Подключение к Supabase
+    const supabase = createClient(
+        "https://clevzrprezeqcgwjbysy.supabase.co",
+        "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
+    );
 
-  const name = document.querySelector("#register-name").value.trim();
-  const email = document.querySelector("#register-email").value.trim();
-  const password = document.querySelector("#register-password").value;
+    const message = document.getElementById("message");
 
-  const { data, error } = await supabase.auth.signUp({
-    email,
-    password,
-    options: {
-      data: { name }
+    const authBlock = document.getElementById("authBlock");
+    const userBlock = document.getElementById("userBlock");
+
+    const registerForm = document.getElementById("registerForm");
+    const loginForm = document.getElementById("loginForm");
+
+    // Отображение сообщения
+    function showMessage(text) {
+        message.textContent = text;
     }
-  });
 
-  if (error) {
-    message.textContent = Ошибка регистрации: ${error.message};
-    return;
-  }
+    // Регистрация
+    registerForm.addEventListener("submit", async (event) => {
 
-  message.textContent = data.session
-    ? Регистрация успешна, ${name}!
-    : Регистрация успешна, ${name}! Проверьте почту и подтвердите email.;
-});
+        event.preventDefault();
 
-loginForm.addEventListener("submit", async (event) => {
-  event.preventDefault();
-  message.textContent = "";
+        const name = document.getElementById("registerName").value.trim();
+        const email = document.getElementById("registerEmail").value.trim();
+        const password = document.getElementById("registerPassword").value;
 
-const email = document.querySelector("#login-email").value.trim();
-  const password = document.querySelector("#login-password").value;
+        showMessage("Регистрация...");
 
-  const { data, error } = await supabase.auth.signInWithPassword({
-    email,
-    password
-  });
+        const { data, error } = await supabase.auth.signUp({
+            email,
+            password,
+            options: {
+                data: {
+                    name: name
+                }
+            }
+        });
 
-  if (error) {
-    message.textContent = Ошибка входа: ${error.message};
-    return;
-  }
+        if (error) {
+            showMessage("Ошибка регистрации: " + error.message);
+            return;
+        }
 
-  const userName =
-    data.user?.user_metadata?.name ||
-    data.user?.user_metadata?.full_name ||
-    "Пользователь";
+        if (data.session) {
+            showMessage("Регистрация успешна!");
+        } else {
+            showMessage("Регистрация успешна! Проверьте почту для подтверждения.");
+        }
 
-  message.textContent = Вы вошли как ${userName} (${data.user.email});
+    });
 
-});
+    // Вход по email и паролю
+    loginForm.addEventListener("submit", async (event) => {
 
-async function loginWithProvider(provider) {
-  console.log('Попытка входа через:', provider);
+        event.preventDefault();
 
-  const { data, error } = await supabase.auth.signInWithOAuth({
-    provider: provider,
-    options: {
-      // Не забудьте поменять этот адрес на ваш реальный URL (например, GitHub Pages), 
-      // когда будете выкладывать сайт в интернет
-      redirectTo: 'https://Cloud-prgr.github.io/' 
+        const email = document.getElementById("loginEmail").value.trim();
+        const password = document.getElementById("loginPassword").value;
+
+        showMessage("Выполняется вход...");
+
+        const { error } = await supabase.auth.signInWithPassword({
+            email,
+            password
+        });
+
+        if (error) {
+            showMessage("Ошибка входа: " + error.message);
+            return;
+        }
+
+        showMessage("Вы успешно вошли!");
+
+    });
+
+    // Вход через Google или GitHub
+    async function loginWithProvider(provider) {
+
+        showMessage("Переход к авторизации...");
+
+        const { error } = await supabase.auth.signInWithOAuth({
+            provider: provider,
+            options: {
+                redirectTo: window.location.origin + window.location.pathname
+            }
+        });
+
+        if (error) {
+            showMessage("Ошибка авторизации: " + error.message);
+        }
+
     }
-  });
 
-  if (error) {
-    console.error('Ошибка OAuth:', error);
-    document.getElementById('message').textContent = Ошибка: ${error.message};
-  } else {
-    console.log('Перенаправление на:', data.url);
-  }
-}
+    document.getElementById("googleButton").addEventListener("click", () => {
+        loginWithProvider("google");
+    });
 
-document.getElementById('btn-google').addEventListener('click', () => loginWithProvider('google'));
-document.getElementById('btn-github').addEventListener('click', () => loginWithProvider('github'));
-document.getElementById('btn-apple').addEventListener('click', () => loginWithProvider('apple'));
- </script>
+    document.getElementById("githubButton").addEventListener("click", () => {
+        loginWithProvider("github");
+    });
+
+    // Выход из аккаунта
+    document.getElementById("logoutButton").addEventListener("click", async () => {
+
+        const { error } = await supabase.auth.signOut();
+
+        if (error) {
+            showMessage("Ошибка выхода: " + error.message);
+        } else {
+            showMessage("Вы вышли из аккаунта.");
+        }
+
+    });
+
+    // Загрузка записей пользователя
+    async function loadRecords() {
+
+        const recordsBlock = document.getElementById("records");
+
+        recordsBlock.textContent = "Загрузка...";
+
+        const { data, error } = await supabase
+            .from("messages")
+            .select("*")
+            .order("created_at", { ascending: false });
+
+        if (error) {
+            recordsBlock.textContent = "Ошибка загрузки: " + error.message;
+            return;
+        }
+
+        recordsBlock.replaceChildren();
+
+        if (!data || data.length === 0) {
+            recordsBlock.textContent = "Записей пока нет.";
+            return;
+        }
+
+        data.forEach((record) => {
+
+            const element = document.createElement("div");
+            element.className = "record";
+
+            const text = document.createElement("div");
+            text.textContent = record.content;
+
+            const date = document.createElement("div");
+            date.className = "small";
+            date.textContent = new Date(record.created_at).toLocaleString();
+
+            element.append(text, date);
+            recordsBlock.appendChild(element);
+
+        });
+
+    }
+
+    // Сохранение записи
+    document.getElementById("saveButton").addEventListener("click", async () => {
+
+        const input = document.getElementById("recordText");
+        const content = input.value.trim();
+
+        if (!content) {
+            showMessage("Введите текст записи.");
+            return;
+        }
+
+        const { data: { user }, error: userError } =
+            await supabase.auth.getUser();
+
+        if (userError || !user) {
+            showMessage("Необходимо войти в аккаунт.");
+            return;
+        }
+
+        const { error } = await supabase
+            .from("messages")
+            .insert({
+                user_id: user.id,
+                content: content
+            });
+
+        if (error) {
+            showMessage("Ошибка сохранения: " + error.message);
+            return;
+        }
+
+        input.value = "";
+
+        showMessage("Запись успешно сохранена!");
+
+        await loadRecords();
+
+    });
+
+    // Проверка текущего пользователя
+    async function updateInterface(user) {
+
+        if (user) {
+
+            authBlock.classList.add("hidden");
+            userBlock.classList.remove("hidden");
+
+            document.getElementById("userName").textContent =
+                user.user_metadata?.name ||
+                user.user_metadata?.full_name ||
+                "Пользователь";
+
+            document.getElementById("userEmail").textContent =
+                user.email || "";
+
+            await loadRecords();
+
+        } else {
+
+            authBlock.classList.remove("hidden");
+            userBlock.classList.add("hidden");
+
+        }
+
+    }
+
+    // Проверка авторизации при открытии страницы
+    const { data: { session } } = await supabase.auth.getSession();
+
+    await updateInterface(session?.user || null);
+
+    // Отслеживание входа и выхода
+    supabase.auth.onAuthStateChange((event, session) => {
+
+        updateInterface(session?.user || null);
+
+    });
+
+    showMessage(
+        session?.user
+            ? "Вы авторизованы."
+            : "Войдите или зарегистрируйтесь."
+    );
+
+</script>
+
 </body>
 </html>
