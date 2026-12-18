@@ -127,52 +127,39 @@
         Перейти в приложение Flutter
     </a>
 
+    
     <script type="module">
-
         import { createClient } from
             "https://esm.sh/@supabase/supabase-js@2";
-
+    
         // Подключение к Supabase
         const supabase = createClient(
             "https://clevzrprezeqcgwjbysy.supabase.co",
-            "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy",
-            {
-                auth: {
-                    persistSession: false,
-                    autoRefreshToken: false,
-                    detectSessionInUrl: true,
-                    flowType: "implicit"
-                }
-            }
+            "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
         );
-
+    
         const message = document.querySelector("#message");
-
-        const registerForm =
-            document.querySelector("#register-form");
-
-        const loginForm =
-            document.querySelector("#login-form");
-
+        const registerForm = document.querySelector("#register-form");
+        const loginForm = document.querySelector("#login-form");
+    
         const repositoryUrl =
             "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
-
+    
         // Регистрация
         registerForm.addEventListener("submit", async (event) => {
-
             event.preventDefault();
-
+    
             message.textContent = "";
-
+    
             const name =
                 document.querySelector("#register-name").value.trim();
-
+    
             const email =
                 document.querySelector("#register-email").value.trim();
-
+    
             const password =
                 document.querySelector("#register-password").value;
-
+    
             const { error } = await supabase.auth.signUp({
                 email,
                 password,
@@ -180,100 +167,90 @@
                     data: { name }
                 }
             });
-
+    
             if (error) {
                 message.textContent =
                     "Ошибка регистрации: " + error.message;
+            } else {
+                message.textContent =
+                    "Регистрация прошла успешно. Теперь можно войти.";
             }
-
         });
-
+    
         // Вход по email и паролю
         loginForm.addEventListener("submit", async (event) => {
-
             event.preventDefault();
-
+    
             message.textContent = "";
-
+    
             const email =
                 document.querySelector("#login-email").value.trim();
-
+    
             const password =
                 document.querySelector("#login-password").value;
-
-            const { error } =
-                await supabase.auth.signInWithPassword({
-                    email,
-                    password
-                });
-
+    
+            const { error } = await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
+    
             if (error) {
                 message.textContent =
                     "Ошибка входа: " + error.message;
+            } else {
+                window.location.replace(repositoryUrl);
             }
-
         });
-
+    
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
-
             message.textContent = "";
-
-            // Запоминаем, что пользователь начал OAuth-вход
+    
             sessionStorage.setItem("oauth_redirect_pending", "true");
-
-            const { error } =
-                await supabase.auth.signInWithOAuth({
-                    provider: provider,
-                    options: {
-                        redirectTo:
-                            window.location.origin +
-                            window.location.pathname,
-                        queryParams: {
-                            prompt: "select_account"
-                        }
+    
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: provider,
+                options: {
+                    redirectTo:
+                        window.location.origin + window.location.pathname,
+                    queryParams: {
+                        prompt: "select_account"
                     }
-                });
-
+                }
+            });
+    
             if (error) {
-
                 sessionStorage.removeItem("oauth_redirect_pending");
-
+    
                 message.textContent =
                     "Ошибка авторизации: " + error.message;
-
             }
-
         }
-
+    
         // Кнопка Google
         document.querySelector("#btn-google")
             .addEventListener("click", () => {
                 loginWithProvider("google");
             });
-
+    
         // Кнопка GitHub
         document.querySelector("#btn-github")
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
-
+    
         // Проверка завершения OAuth-авторизации
         supabase.auth.onAuthStateChange((event, session) => {
-
             if (
                 event === "SIGNED_IN" &&
                 session?.user &&
                 sessionStorage.getItem("oauth_redirect_pending") === "true"
             ) {
-
                 sessionStorage.removeItem("oauth_redirect_pending");
-
+    
                 window.location.replace(repositoryUrl);
             }
-
         });
-
     </script>
 
 </body>
