@@ -281,7 +281,7 @@
         const { error } = await supabase.auth.signInWithOAuth({
             provider: provider,
             options: {
-                redirectTo: window.location.origin + window.location.pathname
+                redirectTo: "https://github.com/Cloud-prgr/Cloud-prgr.github.io"
             }
         });
 
