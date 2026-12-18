@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Регистрация и вход — Supabase</title>
+    <title>Регистрация и вход</title>
 
     <style>
         body {
@@ -43,14 +43,14 @@
             overflow-wrap: anywhere;
         }
 
-        .google {
+        .google-btn {
             background: #db4437;
             color: white;
             border: none;
             border-radius: 4px;
         }
 
-        .github {
+        .github-btn {
             background: #24292e;
             color: white;
             border: none;
@@ -59,18 +59,20 @@
 
         .flutter-btn {
             display: block;
+            box-sizing: border-box;
             text-align: center;
             text-decoration: none;
-            background: #02569B;
+            background-color: #02569B;
             color: white;
             padding: 12px;
             border-radius: 4px;
             font-weight: bold;
             margin-top: 24px;
+            transition: background-color 0.2s;
         }
 
         .flutter-btn:hover {
-            background: #01447A;
+            background-color: #01447A;
         }
     </style>
 </head>
@@ -83,14 +85,30 @@
         <h2>Регистрация</h2>
 
         <label for="register-name">Имя</label>
-        <input id="register-name" name="name" required>
+        <input
+            id="register-name"
+            name="name"
+            autocomplete="name"
+            required
+        >
 
         <label for="register-email">Email</label>
-        <input id="register-email" name="email" type="email" required>
+        <input
+            id="register-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+        >
 
         <label for="register-password">Пароль</label>
-        <input id="register-password" name="password"
-               type="password" minlength="6" required>
+        <input
+            id="register-password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            required
+        >
 
         <button type="submit">Зарегистрироваться</button>
     </form>
@@ -99,22 +117,41 @@
         <h2>Вход</h2>
 
         <label for="login-email">Email</label>
-        <input id="login-email" name="email" type="email" required>
+        <input
+            id="login-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            required
+        >
 
         <label for="login-password">Пароль</label>
-        <input id="login-password" name="password"
-               type="password" required>
+        <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+        >
 
         <button type="submit">Войти</button>
 
         <div style="margin-top: 24px; text-align: center;">
             <p>Или войдите с помощью:</p>
 
-            <button type="button" id="btn-google" class="google">
+            <button
+                type="button"
+                id="btn-google"
+                class="google-btn"
+            >
                 Войти с помощью Google
             </button>
 
-            <button type="button" id="btn-github" class="github">
+            <button
+                type="button"
+                id="btn-github"
+                class="github-btn"
+            >
                 Войти с помощью GitHub
             </button>
         </div>
@@ -146,92 +183,106 @@
 
         const message = document.querySelector("#message");
 
-        const registerForm = document.querySelector("#register-form");
-        const loginForm = document.querySelector("#login-form");
+        const registerForm =
+            document.querySelector("#register-form");
+
+        const loginForm =
+            document.querySelector("#login-form");
 
         // Регистрация
         registerForm.addEventListener("submit", async (event) => {
+
             event.preventDefault();
 
-            message.textContent = "Регистрация...";
+            message.textContent = "";
 
-            const name = document.querySelector("#register-name").value.trim();
-            const email = document.querySelector("#register-email").value.trim();
-            const password = document.querySelector("#register-password").value;
+            const name =
+                document.querySelector("#register-name").value.trim();
 
-            const { data, error } = await supabase.auth.signUp({
+            const email =
+                document.querySelector("#register-email").value.trim();
+
+            const password =
+                document.querySelector("#register-password").value;
+
+            const { error } = await supabase.auth.signUp({
                 email,
                 password,
                 options: {
-                    data: { name }
+                    data: {
+                        name: name
+                    }
                 }
             });
 
             if (error) {
-                message.textContent = "Ошибка регистрации: " + error.message;
-                return;
+                message.textContent =
+                    "Ошибка регистрации: " + error.message;
             }
 
-            message.textContent = data.session
-                ? "Регистрация успешна!"
-                : "Регистрация успешна! Проверьте почту для подтверждения email.";
         });
 
         // Вход по email и паролю
         loginForm.addEventListener("submit", async (event) => {
+
             event.preventDefault();
 
-            message.textContent = "Выполняется вход...";
+            message.textContent = "";
 
-            const email = document.querySelector("#login-email").value.trim();
-            const password = document.querySelector("#login-password").value;
+            const email =
+                document.querySelector("#login-email").value.trim();
 
-            const { error } = await supabase.auth.signInWithPassword({
-                email,
-                password
-            });
+            const password =
+                document.querySelector("#login-password").value;
+
+            const { error } =
+                await supabase.auth.signInWithPassword({
+                    email,
+                    password
+                });
 
             if (error) {
-                message.textContent = "Ошибка входа: " + error.message;
-                return;
+                message.textContent =
+                    "Ошибка входа: " + error.message;
             }
 
-            message.textContent = "Вход выполнен успешно!";
         });
 
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
 
-            message.textContent = "Переход к авторизации...";
+            message.textContent = "";
 
-            const { error } = await supabase.auth.signInWithOAuth({
-                provider: provider,
-                options: {
-                    redirectTo: window.location.origin + window.location.pathname
-                }
-            });
+            const { error } =
+                await supabase.auth.signInWithOAuth({
+                    provider: provider,
+                    options: {
+                        redirectTo:
+                            window.location.origin +
+                            window.location.pathname
+                    }
+                });
 
             if (error) {
-                message.textContent = "Ошибка авторизации: " + error.message;
+                message.textContent =
+                    "Ошибка авторизации: " + error.message;
             }
+
         }
 
         // Кнопка Google
-        document.querySelector("#btn-google").addEventListener("click", () => {
-            loginWithProvider("google");
-        });
+        document
+            .querySelector("#btn-google")
+            .addEventListener("click", () => {
+                loginWithProvider("google");
+            });
 
         // Кнопка GitHub
-        document.querySelector("#btn-github").addEventListener("click", () => {
-            loginWithProvider("github");
-        });
-
-        // Сообщение после возврата от Google или GitHub
-        supabase.auth.onAuthStateChange((event, session) => {
-            if (event === "SIGNED_IN" && session) {
-                message.textContent = "Вход выполнен успешно!";
-            }
-        });
+        document
+            .querySelector("#btn-github")
+            .addEventListener("click", () => {
+                loginWithProvider("github");
+            });
 
     </script>
 
