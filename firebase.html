@@ -1,1 +1,361 @@
 
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Регистрация и вход — Firebase</title>
+
+    <style>
+        body {
+            max-width: 400px;
+            margin: 40px auto;
+            padding: 0 16px;
+            font: 16px system-ui, sans-serif;
+        }
+
+        form {
+            margin-bottom: 24px;
+            padding: 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+        }
+
+        label {
+            display: block;
+            margin: 12px 0 5px;
+        }
+
+        input, button {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            font: inherit;
+        }
+
+        button {
+            margin-top: 16px;
+            cursor: pointer;
+        }
+
+        #message {
+            min-height: 1.5em;
+            overflow-wrap: anywhere;
+        }
+
+        .google-btn {
+            background: #db4437;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .github-btn {
+            background: #24292e;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .logout-btn {
+            background: #b3261e;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
+        .flutter-btn {
+            display: block;
+            box-sizing: border-box;
+            text-align: center;
+            text-decoration: none;
+            background-color: #02569B;
+            color: white;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-top: 24px;
+        }
+
+        #profile {
+            display: none;
+            padding: 16px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            margin-top: 24px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <h1>Аккаунт Firebase</h1>
+
+    <form id="register-form">
+        <h2>Регистрация</h2>
+
+        <label for="register-name">Имя</label>
+        <input id="register-name" name="name" required>
+
+        <label for="register-email">Email</label>
+        <input id="register-email" name="email"
+               type="email" required>
+
+        <label for="register-password">Пароль</label>
+        <input id="register-password" name="password"
+               type="password" minlength="6" required>
+
+        <button type="submit">Зарегистрироваться</button>
+    </form>
+
+    <form id="login-form">
+        <h2>Вход</h2>
+
+        <label for="login-email">Email</label>
+        <input id="login-email" name="email"
+               type="email" required>
+
+        <label for="login-password">Пароль</label>
+        <input id="login-password" name="password"
+               type="password" required>
+
+        <button type="submit">Войти</button>
+
+        <div style="margin-top: 24px; text-align: center;">
+            <p>Или войдите с помощью:</p>
+
+            <button type="button" id="btn-google"
+                    class="google-btn">
+                Войти с помощью Google
+            </button>
+
+            <button type="button" id="btn-github"
+                    class="github-btn">
+                Войти с помощью GitHub
+            </button>
+        </div>
+    </form>
+
+    <p id="message" role="status" aria-live="polite"></p>
+
+    <section id="profile">
+        <h2>Профиль пользователя</h2>
+        <p id="profile-name"></p>
+        <p id="profile-email"></p>
+        <p id="profile-data"></p>
+
+        <button type="button" id="btn-logout"
+                class="logout-btn">
+            Выйти из аккаунта
+        </button>
+    </section>
+
+    <a href="/clicker/" class="flutter-btn">
+        Перейти в приложение Flutter
+    </a>
+
+    <!-- Firebase SDK -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+
+    <script>
+        // Настройки Firebase
+        const firebaseConfig = {
+            apiKey: "AIzaSyC4W9MF5UeWLwYhYNE8qYYN0D68e4ar6OM",
+            authDomain: "login-41fa5.firebaseapp.com",
+            projectId: "login-41fa5",
+            storageBucket: "login-41fa5.firebasestorage.app",
+            messagingSenderId: "1094977056812",
+            appId: "1:1094977056812:web:6a8677f8335e3c49066189",
+            measurementId: "G-YW2WJ67NLM",
+            databaseURL: "https://login-41fa5-default-rtdb.firebaseio.com"
+        };
+
+        // Инициализация Firebase
+        firebase.initializeApp(firebaseConfig);
+
+        const auth = firebase.auth();
+        const database = firebase.database();
+
+        const message = document.querySelector("#message");
+        const repositoryUrl =
+            "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
+
+        const profile = document.querySelector("#profile");
+
+        // Сохранение информации о пользователе в Realtime Database
+        async function saveUserData(user, name = "") {
+            const userRef = database.ref("users/" + user.uid);
+
+            const data = {
+                name: name || user.displayName || "Пользователь",
+                email: user.email || "",
+                provider: user.providerData[0]?.providerId || "password",
+                lastLogin: new Date().toISOString()
+            };
+
+            await userRef.update(data);
+        }
+
+        // Регистрация
+        document.querySelector("#register-form")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                message.textContent = "";
+
+                const name =
+                    document.querySelector("#register-name").value.trim();
+
+                const email =
+                    document.querySelector("#register-email").value.trim();
+
+                const password =
+                    document.querySelector("#register-password").value;
+
+                try {
+                    const result =
+                        await auth.createUserWithEmailAndPassword(
+                            email, password
+                        );
+
+                    await result.user.updateProfile({
+                        displayName: name
+                    });
+
+                    await saveUserData(result.user, name);
+
+                    message.textContent =
+                        "Регистрация прошла успешно. Переход в репозиторий...";
+
+                    window.location.replace(repositoryUrl);
+
+                } catch (error) {
+                    message.textContent =
+                        "Ошибка регистрации: " + error.message;
+                }
+            });
+
+        // Вход по email и паролю
+        document.querySelector("#login-form")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                message.textContent = "";
+
+                const email =
+                    document.querySelector("#login-email").value.trim();
+
+                const password =
+                    document.querySelector("#login-password").value;
+
+                try {
+                    const result =
+                        await auth.signInWithEmailAndPassword(
+                            email, password
+                        );
+
+                    await saveUserData(result.user);
+
+                    window.location.replace(repositoryUrl);
+
+                } catch (error) {
+                    message.textContent =
+                        "Ошибка входа: " + error.message;
+                }
+            });
+
+        // Вход через Google или GitHub
+        async function loginWithProvider(provider) {
+            message.textContent = "";
+
+            let authProvider;
+
+            if (provider === "google") {
+                authProvider = new firebase.auth.GoogleAuthProvider();
+                authProvider.setCustomParameters({
+                    prompt: "select_account"
+                });
+            } else {
+                authProvider = new firebase.auth.GithubAuthProvider();
+            }
+
+            try {
+                await auth.signInWithRedirect(authProvider);
+            } catch (error) {
+                message.textContent =
+                    "Ошибка авторизации: " + error.message;
+            }
+        }
+
+        // Кнопка Google
+        document.querySelector("#btn-google")
+            .addEventListener("click", () => {
+                loginWithProvider("google");
+            });
+
+        // Кнопка GitHub
+        document.querySelector("#btn-github")
+            .addEventListener("click", () => {
+                loginWithProvider("github");
+            });
+
+        // Получение результата OAuth-авторизации
+        auth.getRedirectResult()
+            .then(async (result) => {
+                if (result.user) {
+                    await saveUserData(result.user);
+
+                    window.location.replace(repositoryUrl);
+                }
+            })
+            .catch((error) => {
+                message.textContent =
+                    "Ошибка авторизации: " + error.message;
+            });
+
+        // Проверка состояния пользователя
+        auth.onAuthStateChanged((user) => {
+            if (user) {
+                profile.style.display = "block";
+
+                document.querySelector("#profile-name").textContent =
+                    "Имя: " + (user.displayName || "Не указано");
+
+                document.querySelector("#profile-email").textContent =
+                    "Email: " + (user.email || "Не указан");
+
+                // Получение данных пользователя в реальном времени
+                database.ref("users/" + user.uid).on("value", (snapshot) => {
+                    const data = snapshot.val();
+
+                    if (data) {
+                        document.querySelector("#profile-name").textContent =
+                            "Имя: " + (data.name || "Не указано");
+
+                        document.querySelector("#profile-data").textContent =
+                            "Последний вход: " + (data.lastLogin || "Нет данных");
+                    }
+                });
+
+            } else {
+                profile.style.display = "none";
+            }
+        });
+
+        // Выход из аккаунта
+        document.querySelector("#btn-logout")
+            .addEventListener("click", async () => {
+                try {
+                    await auth.signOut();
+                    message.textContent = "Вы вышли из аккаунта.";
+                } catch (error) {
+                    message.textContent =
+                        "Ошибка выхода: " + error.message;
+                }
+            });
+    </script>
+
+</body>
+</html>
