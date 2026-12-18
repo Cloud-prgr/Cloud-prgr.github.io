@@ -318,9 +318,10 @@
             });
 
         // Вход через Google или GitHub
+        
         async function loginWithProvider(provider) {
             let authProvider;
-
+        
             if (provider === "google") {
                 authProvider = new firebase.auth.GoogleAuthProvider();
                 authProvider.setCustomParameters({
@@ -329,14 +330,21 @@
             } else {
                 authProvider = new firebase.auth.GithubAuthProvider();
             }
-
+        
             try {
-                await auth.signInWithRedirect(authProvider);
+                const result = await auth.signInWithPopup(authProvider);
+        
+                console.log("Успешная авторизация:", result.user);
+        
+                message.textContent = "Вы успешно вошли!";
             } catch (error) {
+                console.error("Ошибка авторизации:", error);
+        
                 message.textContent =
                     "Ошибка авторизации: " + error.message;
             }
         }
+
 
         document.querySelector("#btn-google")
             .addEventListener("click", () => {
@@ -347,16 +355,6 @@
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
-
-        // Получение результата OAuth
-        auth.getRedirectResult()
-        .then((result) => {
-            console.log("Redirect Result:", result);
-            console.log("Redirect User:", result.user);
-        })
-        .catch((error) => {
-            console.error("Redirect Error:", error);
-        });
 
         // Отображение сообщений чата
         function startChat() {
