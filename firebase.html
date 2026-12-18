@@ -4,17 +4,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Регистрация и вход — Firebase</title>
+    <title>Firebase — Аккаунт и общий чат</title>
 
     <style>
         body {
-            max-width: 400px;
+            max-width: 500px;
             margin: 40px auto;
             padding: 0 16px;
             font: 16px system-ui, sans-serif;
         }
 
-        form {
+        form, section {
             margin-bottom: 24px;
             padding: 16px;
             border: 1px solid #ddd;
@@ -34,7 +34,7 @@
         }
 
         button {
-            margin-top: 16px;
+            margin-top: 12px;
             cursor: pointer;
         }
 
@@ -64,25 +64,57 @@
             border-radius: 4px;
         }
 
-        .flutter-btn {
+        .repository-btn {
             display: block;
             box-sizing: border-box;
             text-align: center;
             text-decoration: none;
-            background-color: #02569B;
+            background: #24292e;
             color: white;
             padding: 12px;
             border-radius: 4px;
-            font-weight: bold;
-            margin-top: 24px;
+            margin: 20px 0;
         }
 
-        #profile {
+        #app {
             display: none;
-            padding: 16px;
+        }
+
+        #chat-messages {
+            height: 280px;
+            overflow-y: auto;
             border: 1px solid #ddd;
-            border-radius: 8px;
-            margin-top: 24px;
+            padding: 10px;
+            margin-bottom: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        .chat-message {
+            padding: 8px;
+            margin-bottom: 8px;
+            background: #f1f1f1;
+            border-radius: 6px;
+        }
+
+        .chat-name {
+            font-weight: bold;
+        }
+
+        .chat-time {
+            color: #777;
+            font-size: 12px;
+        }
+
+        #online-list {
+            padding-left: 20px;
+        }
+
+        .online-user {
+            margin-bottom: 6px;
+        }
+
+        .status {
+            color: green;
         }
     </style>
 </head>
@@ -91,70 +123,95 @@
 
     <h1>Аккаунт Firebase</h1>
 
-    <form id="register-form">
-        <h2>Регистрация</h2>
+    <div id="auth-area">
+        <form id="register-form">
+            <h2>Регистрация</h2>
 
-        <label for="register-name">Имя</label>
-        <input id="register-name" name="name" required>
+            <label for="register-name">Имя</label>
+            <input id="register-name" required>
 
-        <label for="register-email">Email</label>
-        <input id="register-email" name="email"
-               type="email" required>
+            <label for="register-email">Email</label>
+            <input id="register-email" type="email" required>
 
-        <label for="register-password">Пароль</label>
-        <input id="register-password" name="password"
-               type="password" minlength="6" required>
+            <label for="register-password">Пароль</label>
+            <input id="register-password" type="password"
+                   minlength="6" required>
 
-        <button type="submit">Зарегистрироваться</button>
-    </form>
+            <button type="submit">Зарегистрироваться</button>
+        </form>
 
-    <form id="login-form">
-        <h2>Вход</h2>
+        <form id="login-form">
+            <h2>Вход</h2>
 
-        <label for="login-email">Email</label>
-        <input id="login-email" name="email"
-               type="email" required>
+            <label for="login-email">Email</label>
+            <input id="login-email" type="email" required>
 
-        <label for="login-password">Пароль</label>
-        <input id="login-password" name="password"
-               type="password" required>
+            <label for="login-password">Пароль</label>
+            <input id="login-password" type="password" required>
 
-        <button type="submit">Войти</button>
+            <button type="submit">Войти</button>
 
-        <div style="margin-top: 24px; text-align: center;">
-            <p>Или войдите с помощью:</p>
+            <p style="text-align:center">
+                Или войдите с помощью:
+            </p>
 
-            <button type="button" id="btn-google"
-                    class="google-btn">
+            <button type="button" id="btn-google" class="google-btn">
                 Войти с помощью Google
             </button>
 
-            <button type="button" id="btn-github"
-                    class="github-btn">
+            <button type="button" id="btn-github" class="github-btn">
                 Войти с помощью GitHub
             </button>
-        </div>
-    </form>
+        </form>
+    </div>
 
     <p id="message" role="status" aria-live="polite"></p>
 
-    <section id="profile">
-        <h2>Профиль пользователя</h2>
-        <p id="profile-name"></p>
-        <p id="profile-email"></p>
-        <p id="profile-data"></p>
+    <div id="app">
 
-        <button type="button" id="btn-logout"
-                class="logout-btn">
-            Выйти из аккаунта
-        </button>
-    </section>
+        <section>
+            <h2>Профиль пользователя</h2>
 
-    <a href="/clicker/" class="flutter-btn">
-        Перейти в приложение Flutter
+            <p id="profile-name"></p>
+            <p id="profile-email"></p>
+
+            <p class="status">Вы авторизованы</p>
+
+            <button id="btn-logout" class="logout-btn">
+                Выйти из аккаунта
+            </button>
+        </section>
+
+        <section>
+            <h2>Пользователи онлайн</h2>
+            <p>Сейчас на сайте:</p>
+            <ul id="online-list"></ul>
+        </section>
+
+        <section>
+            <h2>Общий чат</h2>
+
+            <div id="chat-messages"></div>
+
+            <form id="chat-form">
+                <label for="chat-input">Ваше сообщение</label>
+
+                <input id="chat-input"
+                       maxlength="500"
+                       placeholder="Введите сообщение..."
+                       required>
+
+                <button type="submit">Отправить</button>
+            </form>
+        </section>
+    </div>
+
+    <a class="repository-btn"
+       href="https://github.com/Cloud-prgr/Cloud-prgr.github.io"
+       target="_blank">
+        Открыть репозиторий GitHub
     </a>
 
-    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -179,23 +236,25 @@
         const database = firebase.database();
 
         const message = document.querySelector("#message");
-        const repositoryUrl =
-            "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
+        const authArea = document.querySelector("#auth-area");
+        const app = document.querySelector("#app");
 
-        const profile = document.querySelector("#profile");
+        const chatMessages = database.ref("messages");
+        const onlineUsers = database.ref("online");
 
-        // Сохранение информации о пользователе в Realtime Database
+        let currentUser = null;
+        let messagesListener = null;
+        let onlineListener = null;
+        let presenceRef = null;
+
+        // Сохранение пользователя в базе данных
         async function saveUserData(user, name = "") {
-            const userRef = database.ref("users/" + user.uid);
-
-            const data = {
+            await database.ref("users/" + user.uid).update({
                 name: name || user.displayName || "Пользователь",
                 email: user.email || "",
                 provider: user.providerData[0]?.providerId || "password",
-                lastLogin: new Date().toISOString()
-            };
-
-            await userRef.update(data);
+                lastLogin: firebase.database.ServerValue.TIMESTAMP
+            });
         }
 
         // Регистрация
@@ -227,9 +286,7 @@
                     await saveUserData(result.user, name);
 
                     message.textContent =
-                        "Регистрация прошла успешно. Переход в репозиторий...";
-
-                    window.location.replace(repositoryUrl);
+                        "Регистрация прошла успешно.";
 
                 } catch (error) {
                     message.textContent =
@@ -251,14 +308,8 @@
                     document.querySelector("#login-password").value;
 
                 try {
-                    const result =
-                        await auth.signInWithEmailAndPassword(
-                            email, password
-                        );
-
-                    await saveUserData(result.user);
-
-                    window.location.replace(repositoryUrl);
+                    await auth.signInWithEmailAndPassword(email, password);
+                    message.textContent = "Вход выполнен успешно.";
 
                 } catch (error) {
                     message.textContent =
@@ -268,8 +319,6 @@
 
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
-            message.textContent = "";
-
             let authProvider;
 
             if (provider === "google") {
@@ -289,36 +338,151 @@
             }
         }
 
-        // Кнопка Google
         document.querySelector("#btn-google")
             .addEventListener("click", () => {
                 loginWithProvider("google");
             });
 
-        // Кнопка GitHub
         document.querySelector("#btn-github")
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
 
-        // Получение результата OAuth-авторизации
-        auth.getRedirectResult()
-            .then(async (result) => {
-                if (result.user) {
-                    await saveUserData(result.user);
+        // Получение результата OAuth
+        auth.getRedirectResult().catch((error) => {
+            message.textContent =
+                "Ошибка авторизации: " + error.message;
+        });
 
-                    window.location.replace(repositoryUrl);
+        // Отображение сообщений чата
+        function startChat() {
+            messagesListener = (snapshot) => {
+                chatMessages.innerHTML = "";
+
+                snapshot.forEach((child) => {
+                    const data = child.val();
+
+                    const item = document.createElement("div");
+                    item.className = "chat-message";
+
+                    const name = document.createElement("div");
+                    name.className = "chat-name";
+                    name.textContent = data.name || "Пользователь";
+
+                    const text = document.createElement("div");
+                    text.textContent = data.text || "";
+
+                    const time = document.createElement("div");
+                    time.className = "chat-time";
+
+                    if (data.createdAt) {
+                        time.textContent =
+                            new Date(data.createdAt).toLocaleString("ru-RU");
+                    }
+
+                    item.append(name, text, time);
+                    chatMessages.appendChild(item);
+                });
+
+                chatMessages.scrollTop = chatMessages.scrollHeight;
+            };
+
+            chatMessages.orderByChild("createdAt").limitToLast(50)
+                .on("value", messagesListener);
+        }
+
+        // Отправка сообщения
+        document.querySelector("#chat-form")
+            .addEventListener("submit", async (event) => {
+                event.preventDefault();
+
+                if (!currentUser) return;
+
+                const input = document.querySelector("#chat-input");
+                const text = input.value.trim();
+
+                if (!text) return;
+
+                try {
+                    await chatMessages.push({
+                        uid: currentUser.uid,
+                        name: currentUser.displayName || "Пользователь",
+                        text: text,
+                        createdAt: firebase.database.ServerValue.TIMESTAMP
+                    });
+
+                    input.value = "";
+
+                } catch (error) {
+                    message.textContent =
+                        "Ошибка отправки сообщения: " + error.message;
                 }
-            })
-            .catch((error) => {
-                message.textContent =
-                    "Ошибка авторизации: " + error.message;
             });
 
-        // Проверка состояния пользователя
-        auth.onAuthStateChanged((user) => {
+        // Отображение пользователей онлайн
+        function startOnlineList() {
+            onlineListener = (snapshot) => {
+                const list = document.querySelector("#online-list");
+                list.innerHTML = "";
+
+                let count = 0;
+
+                snapshot.forEach((child) => {
+                    const data = child.val();
+
+                    if (data.connected === true) {
+                        count++;
+
+                        const item = document.createElement("li");
+                        item.className = "online-user";
+                        item.textContent = data.name || "Пользователь";
+
+                        list.appendChild(item);
+                    }
+                });
+
+                if (count === 0) {
+                    list.textContent = "Пока никого нет.";
+                }
+            };
+
+            onlineUsers.on("value", onlineListener);
+        }
+
+        // Регистрация присутствия пользователя
+        async function startPresence(user) {
+            presenceRef = onlineUsers.child(user.uid);
+
+            const connectedRef =
+                database.ref(".info/connected");
+
+            connectedRef.on("value", async (snapshot) => {
+                if (snapshot.val() === true && currentUser) {
+                    try {
+                        await presenceRef.onDisconnect().set({
+                            connected: false,
+                            name: user.displayName || "Пользователь"
+                        });
+
+                        await presenceRef.set({
+                            connected: true,
+                            name: user.displayName || "Пользователь"
+                        });
+                    } catch (error) {
+                        message.textContent =
+                            "Ошибка статуса онлайн: " + error.message;
+                    }
+                }
+            });
+        }
+
+        // Проверка авторизации
+        auth.onAuthStateChanged(async (user) => {
+            currentUser = user;
+
             if (user) {
-                profile.style.display = "block";
+                authArea.style.display = "none";
+                app.style.display = "block";
 
                 document.querySelector("#profile-name").textContent =
                     "Имя: " + (user.displayName || "Не указано");
@@ -326,21 +490,36 @@
                 document.querySelector("#profile-email").textContent =
                     "Email: " + (user.email || "Не указан");
 
-                // Получение данных пользователя в реальном времени
-                database.ref("users/" + user.uid).on("value", (snapshot) => {
-                    const data = snapshot.val();
+                try {
+                    await saveUserData(user);
 
-                    if (data) {
-                        document.querySelector("#profile-name").textContent =
-                            "Имя: " + (data.name || "Не указано");
+                    startChat();
+                    startOnlineList();
+                    startPresence(user);
 
-                        document.querySelector("#profile-data").textContent =
-                            "Последний вход: " + (data.lastLogin || "Нет данных");
-                    }
-                });
+                } catch (error) {
+                    message.textContent =
+                        "Ошибка работы с базой: " + error.message;
+                }
 
             } else {
-                profile.style.display = "none";
+                authArea.style.display = "block";
+                app.style.display = "none";
+
+                if (messagesListener) {
+                    chatMessages.off("value", messagesListener);
+                    messagesListener = null;
+                }
+
+                if (onlineListener) {
+                    onlineUsers.off("value", onlineListener);
+                    onlineListener = null;
+                }
+
+                if (presenceRef) {
+                    presenceRef.remove();
+                    presenceRef = null;
+                }
             }
         });
 
