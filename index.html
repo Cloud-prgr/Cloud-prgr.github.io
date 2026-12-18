@@ -68,7 +68,6 @@
             border-radius: 4px;
             font-weight: bold;
             margin-top: 24px;
-            transition: background-color 0.2s;
         }
 
         .flutter-btn:hover {
@@ -85,30 +84,14 @@
         <h2>Регистрация</h2>
 
         <label for="register-name">Имя</label>
-        <input
-            id="register-name"
-            name="name"
-            autocomplete="name"
-            required
-        >
+        <input id="register-name" name="name" required>
 
         <label for="register-email">Email</label>
-        <input
-            id="register-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-        >
+        <input id="register-email" name="email" type="email" required>
 
         <label for="register-password">Пароль</label>
-        <input
-            id="register-password"
-            name="password"
-            type="password"
-            autocomplete="new-password"
-            required
-        >
+        <input id="register-password" name="password"
+               type="password" minlength="6" required>
 
         <button type="submit">Зарегистрироваться</button>
     </form>
@@ -117,41 +100,22 @@
         <h2>Вход</h2>
 
         <label for="login-email">Email</label>
-        <input
-            id="login-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            required
-        >
+        <input id="login-email" name="email" type="email" required>
 
         <label for="login-password">Пароль</label>
-        <input
-            id="login-password"
-            name="password"
-            type="password"
-            autocomplete="current-password"
-            required
-        >
+        <input id="login-password" name="password"
+               type="password" required>
 
         <button type="submit">Войти</button>
 
         <div style="margin-top: 24px; text-align: center;">
             <p>Или войдите с помощью:</p>
 
-            <button
-                type="button"
-                id="btn-google"
-                class="google-btn"
-            >
+            <button type="button" id="btn-google" class="google-btn">
                 Войти с помощью Google
             </button>
 
-            <button
-                type="button"
-                id="btn-github"
-                class="github-btn"
-            >
+            <button type="button" id="btn-github" class="github-btn">
                 Войти с помощью GitHub
             </button>
         </div>
@@ -190,6 +154,9 @@
         const loginForm =
             document.querySelector("#login-form");
 
+        const repositoryUrl =
+            "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
+
         // Регистрация
         registerForm.addEventListener("submit", async (event) => {
 
@@ -210,9 +177,7 @@
                 email,
                 password,
                 options: {
-                    data: {
-                        name: name
-                    }
+                    data: { name }
                 }
             });
 
@@ -251,48 +216,63 @@
 
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
-        
+
             message.textContent = "";
-        
-            const { error } = await supabase.auth.signInWithOAuth({
-                provider: provider,
-                options: {
-                    redirectTo: window.location.origin + window.location.pathname,
-                    queryParams: {
-                        prompt: "select_account"
+
+            // Запоминаем, что пользователь начал OAuth-вход
+            sessionStorage.setItem("oauth_redirect_pending", "true");
+
+            const { error } =
+                await supabase.auth.signInWithOAuth({
+                    provider: provider,
+                    options: {
+                        redirectTo:
+                            window.location.origin +
+                            window.location.pathname,
+                        queryParams: {
+                            prompt: "select_account"
+                        }
                     }
-                }
-            });
-        
+                });
+
             if (error) {
-                message.textContent = "Ошибка авторизации: " + error.message;
+
+                sessionStorage.removeItem("oauth_redirect_pending");
+
+                message.textContent =
+                    "Ошибка авторизации: " + error.message;
+
             }
-            // Переход в репозиторий после успешной авторизации
-            supabase.auth.onAuthStateChange((event, session) => {
-            
-                if (event === "SIGNED_IN" && session?.user) {
-            
-                    window.location.href =
-                        "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
-            
-                }
-            
-            });
+
         }
 
         // Кнопка Google
-        document
-            .querySelector("#btn-google")
+        document.querySelector("#btn-google")
             .addEventListener("click", () => {
                 loginWithProvider("google");
             });
 
         // Кнопка GitHub
-        document
-            .querySelector("#btn-github")
+        document.querySelector("#btn-github")
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
+
+        // Проверка завершения OAuth-авторизации
+        supabase.auth.onAuthStateChange((event, session) => {
+
+            if (
+                event === "SIGNED_IN" &&
+                session?.user &&
+                sessionStorage.getItem("oauth_redirect_pending") === "true"
+            ) {
+
+                sessionStorage.removeItem("oauth_redirect_pending");
+
+                window.location.replace(repositoryUrl);
+            }
+
+        });
 
     </script>
 
