@@ -349,9 +349,13 @@
             });
 
         // Получение результата OAuth
-        auth.getRedirectResult().catch((error) => {
-            message.textContent =
-                "Ошибка авторизации: " + error.message;
+        auth.getRedirectResult()
+        .then((result) => {
+            console.log("Redirect Result:", result);
+            console.log("Redirect User:", result.user);
+        })
+        .catch((error) => {
+            console.error("Redirect Error:", error);
         });
 
         // Отображение сообщений чата
