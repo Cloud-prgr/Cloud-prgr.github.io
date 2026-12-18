@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Мой аккаунт — Supabase</title>
+    <title>Авторизация — Supabase</title>
 
     <style>
         * {
@@ -21,47 +21,37 @@
 
         .container {
             max-width: 460px;
-            margin: 0 auto;
-        }
-
-        h1, h2 {
+            margin: 50px auto;
             text-align: center;
         }
 
         .card {
             background: white;
-            padding: 22px;
+            padding: 25px;
             margin-bottom: 20px;
             border-radius: 12px;
             box-shadow: 0 3px 12px #00000010;
         }
 
-        label {
-            display: block;
-            margin: 12px 0 6px;
-        }
-
-        input, button, textarea {
-            width: 100%;
-            padding: 11px;
-            font: inherit;
-            border-radius: 6px;
-        }
-
-        input, textarea {
-            border: 1px solid #ccc;
-        }
-
         button {
-            margin-top: 12px;
+            display: block;
+            width: 100%;
+            padding: 13px;
+            margin-top: 14px;
             border: none;
-            background: #3978d6;
+            border-radius: 6px;
+            font: inherit;
             color: white;
             cursor: pointer;
         }
 
         button:hover {
             opacity: 0.88;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
         }
 
         .google {
@@ -72,8 +62,8 @@
             background: #24292e;
         }
 
-        .logout {
-            background: #777;
+        .flutter {
+            background: #3978d6;
         }
 
         .hidden {
@@ -82,364 +72,185 @@
 
         #message {
             min-height: 24px;
-            text-align: center;
             overflow-wrap: anywhere;
         }
 
-        .record {
-            background: #f1f4f8;
-            padding: 12px;
-            margin-top: 10px;
-            border-radius: 6px;
+        a {
+            color: #3978d6;
             overflow-wrap: anywhere;
-        }
-
-        .small {
-            color: #777;
-            font-size: 13px;
         }
     </style>
 </head>
 
 <body>
 
-<div class="container">
+    <div class="container">
 
-    <h1>Мой аккаунт</h1>
-    <p id="message">Подключение к Supabase...</p>
-
-    <div id="authBlock">
+        <h1>Мой аккаунт</h1>
 
         <div class="card">
-            <h2>Регистрация</h2>
+            <p id="message">Подключение к Supabase...</p>
 
-            <form id="registerForm">
+            <div id="authBlock" class="hidden">
 
-                <label for="registerName">Имя</label>
-                <input id="registerName" required>
+                <h2>Вход в аккаунт</h2>
 
-                <label for="registerEmail">Email</label>
-                <input id="registerEmail" type="email" required>
+                <p>Выберите способ авторизации:</p>
 
-                <label for="registerPassword">Пароль</label>
-                <input id="registerPassword"
-                       type="password"
-                       minlength="6"
-                       required>
+                <button class="google" id="googleButton">
+                    Войти через Google
+                </button>
 
-                <button type="submit">Зарегистрироваться</button>
+                <button class="github" id="githubButton">
+                    Войти через GitHub
+                </button>
 
-            </form>
+            </div>
+
+            <div id="userBlock" class="hidden">
+
+                <h2>Вы успешно авторизованы!</h2>
+
+                <p>Теперь можно перейти к репозиторию:</p>
+
+                <a
+                    href="https://github.com/Cloud-prgr/Cloud-prgr.github.io"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    Cloud-prgr.github.io
+                </a>
+
+                <p>Если переход не произошёл автоматически, нажмите на ссылку выше.</p>
+
+            </div>
         </div>
 
         <div class="card">
-            <h2>Вход</h2>
 
-            <form id="loginForm">
+            <h2>Flutter-приложение</h2>
 
-                <label for="loginEmail">Email</label>
-                <input id="loginEmail" type="email" required>
+            <p>Здесь будет размещена наша Flutter-игра.</p>
 
-                <label for="loginPassword">Пароль</label>
-                <input id="loginPassword" type="password" required>
-
-                <button type="submit">Войти</button>
-
-            </form>
-
-            <p style="text-align:center">Или войдите через:</p>
-
-            <button class="google" id="googleButton">
-                Войти через Google
+            <button
+                class="flutter"
+                onclick="window.location.href='/clicker/'"
+            >
+                Перейти к Flutter-приложению
             </button>
 
-            <button class="github" id="githubButton">
-                Войти через GitHub
-            </button>
         </div>
 
     </div>
 
-    <div id="userBlock" class="hidden">
+    <script type="module">
 
-        <div class="card">
-            <h2>Личный кабинет</h2>
+        import { createClient } from
+            "https://esm.sh/@supabase/supabase-js@2";
 
-            <p>Пользователь: <b id="userName"></b></p>
-            <p>Email: <b id="userEmail"></b></p>
+        // Подключение к Supabase
+        const supabase = createClient(
+            "https://clevzrprezeqcgwjbysy.supabase.co",
+            "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
+        );
 
-            <button class="logout" id="logoutButton">
-                Выйти из аккаунта
-            </button>
-        </div>
+        // Адрес репозитория
+        const repositoryUrl =
+            "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
 
-        <div class="card">
-            <h2>Моя база данных</h2>
+        // Адрес возврата после авторизации
+        const redirectUrl =
+            window.location.origin + window.location.pathname;
 
-            <label for="recordText">Новая запись</label>
-            <textarea id="recordText"
-                      rows="3"
-                      placeholder="Введите текст записи"></textarea>
+        const message = document.getElementById("message");
 
-            <button id="saveButton">Сохранить запись</button>
+        const authBlock = document.getElementById("authBlock");
+        const userBlock = document.getElementById("userBlock");
 
-            <h3>Мои записи</h3>
-            <div id="records">Загрузка...</div>
-        </div>
+        const googleButton = document.getElementById("googleButton");
+        const githubButton = document.getElementById("githubButton");
 
-    </div>
+        // Отображение сообщения
+        function showMessage(text) {
+            message.textContent = text;
+        }
 
-</div>
+        // Отображение состояния авторизации
+        function updateInterface(user) {
 
-<script type="module">
+            if (user) {
+                authBlock.classList.add("hidden");
+                userBlock.classList.remove("hidden");
 
-    import { createClient } from
-        "https://esm.sh/@supabase/supabase-js@2";
+                showMessage("Вы вошли в аккаунт.");
 
-    // Подключение к Supabase
-    const supabase = createClient(
-        "https://clevzrprezeqcgwjbysy.supabase.co",
-        "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
-    );
+            } else {
+                authBlock.classList.remove("hidden");
+                userBlock.classList.add("hidden");
 
-    const message = document.getElementById("message");
-
-    const authBlock = document.getElementById("authBlock");
-    const userBlock = document.getElementById("userBlock");
-
-    const registerForm = document.getElementById("registerForm");
-    const loginForm = document.getElementById("loginForm");
-
-    // Отображение сообщения
-    function showMessage(text) {
-        message.textContent = text;
-    }
-
-    // Регистрация
-    registerForm.addEventListener("submit", async (event) => {
-
-        event.preventDefault();
-
-        const name = document.getElementById("registerName").value.trim();
-        const email = document.getElementById("registerEmail").value.trim();
-        const password = document.getElementById("registerPassword").value;
-
-        showMessage("Регистрация...");
-
-        const { data, error } = await supabase.auth.signUp({
-            email,
-            password,
-            options: {
-                data: {
-                    name: name
-                }
+                showMessage("Выберите способ авторизации.");
             }
-        });
-
-        if (error) {
-            showMessage("Ошибка регистрации: " + error.message);
-            return;
         }
 
-        if (data.session) {
-            showMessage("Регистрация успешна!");
-        } else {
-            showMessage("Регистрация успешна! Проверьте почту для подтверждения.");
-        }
+        // Авторизация через Google или GitHub
+        async function loginWithProvider(provider) {
 
-    });
+            googleButton.disabled = true;
+            githubButton.disabled = true;
 
-    // Вход по email и паролю
-    loginForm.addEventListener("submit", async (event) => {
+            showMessage("Переход к авторизации...");
 
-        event.preventDefault();
-
-        const email = document.getElementById("loginEmail").value.trim();
-        const password = document.getElementById("loginPassword").value;
-
-        showMessage("Выполняется вход...");
-
-        const { error } = await supabase.auth.signInWithPassword({
-            email,
-            password
-        });
-
-        if (error) {
-            showMessage("Ошибка входа: " + error.message);
-            return;
-        }
-
-        showMessage("Вы успешно вошли!");
-
-    });
-
-    // Вход через Google или GitHub
-   async function loginWithProvider(provider) {
-    showMessage("Переход к авторизации...");
-
-    const { error } = await supabase.auth.signInWithOAuth({
-        provider: provider,
-        options: {
-            redirectTo: window.location.origin + window.location.pathname
-        }
-    });
-
-    if (error) {
-        showMessage("Ошибка авторизации: " + error.message);
-    }
-}
-    document.getElementById("googleButton").addEventListener("click", () => {
-        loginWithProvider("google");
-    });
-
-    document.getElementById("githubButton").addEventListener("click", () => {
-        loginWithProvider("github");
-    });
-
-    // Выход из аккаунта
-    document.getElementById("logoutButton").addEventListener("click", async () => {
-
-        const { error } = await supabase.auth.signOut();
-
-        if (error) {
-            showMessage("Ошибка выхода: " + error.message);
-        } else {
-            showMessage("Вы вышли из аккаунта.");
-        }
-
-    });
-
-    // Загрузка записей пользователя
-    async function loadRecords() {
-
-        const recordsBlock = document.getElementById("records");
-
-        recordsBlock.textContent = "Загрузка...";
-
-        const { data, error } = await supabase
-            .from("messages")
-            .select("*")
-            .order("created_at", { ascending: false });
-
-        if (error) {
-            recordsBlock.textContent = "Ошибка загрузки: " + error.message;
-            return;
-        }
-
-        recordsBlock.replaceChildren();
-
-        if (!data || data.length === 0) {
-            recordsBlock.textContent = "Записей пока нет.";
-            return;
-        }
-
-        data.forEach((record) => {
-
-            const element = document.createElement("div");
-            element.className = "record";
-
-            const text = document.createElement("div");
-            text.textContent = record.content;
-
-            const date = document.createElement("div");
-            date.className = "small";
-            date.textContent = new Date(record.created_at).toLocaleString();
-
-            element.append(text, date);
-            recordsBlock.appendChild(element);
-
-        });
-
-    }
-
-    // Сохранение записи
-    document.getElementById("saveButton").addEventListener("click", async () => {
-
-        const input = document.getElementById("recordText");
-        const content = input.value.trim();
-
-        if (!content) {
-            showMessage("Введите текст записи.");
-            return;
-        }
-
-        const { data: { user }, error: userError } =
-            await supabase.auth.getUser();
-
-        if (userError || !user) {
-            showMessage("Необходимо войти в аккаунт.");
-            return;
-        }
-
-        const { error } = await supabase
-            .from("messages")
-            .insert({
-                user_id: user.id,
-                content: content
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: provider,
+                options: {
+                    redirectTo: redirectUrl
+                }
             });
 
+            if (error) {
+
+                showMessage("Ошибка авторизации: " + error.message);
+
+                googleButton.disabled = false;
+                githubButton.disabled = false;
+            }
+        }
+
+        // Кнопка входа через Google
+        googleButton.addEventListener("click", () => {
+            loginWithProvider("google");
+        });
+
+        // Кнопка входа через GitHub
+        githubButton.addEventListener("click", () => {
+            loginWithProvider("github");
+        });
+
+        // Отслеживание авторизации
+        supabase.auth.onAuthStateChange((event, session) => {
+
+            updateInterface(session?.user || null);
+
+            // Перенаправление только после нового успешного входа
+            if (event === "SIGNED_IN") {
+
+                showMessage("Авторизация успешна. Переход к репозиторию...");
+
+                window.location.replace(repositoryUrl);
+            }
+
+        });
+
+        // Проверка текущей сессии
+        const { data, error } = await supabase.auth.getSession();
+
         if (error) {
-            showMessage("Ошибка сохранения: " + error.message);
-            return;
-        }
-
-        input.value = "";
-
-        showMessage("Запись успешно сохранена!");
-
-        await loadRecords();
-
-    });
-
-    // Проверка текущего пользователя
-    async function updateInterface(user) {
-
-        if (user) {
-
-            authBlock.classList.add("hidden");
-            userBlock.classList.remove("hidden");
-
-            document.getElementById("userName").textContent =
-                user.user_metadata?.name ||
-                user.user_metadata?.full_name ||
-                "Пользователь";
-
-            document.getElementById("userEmail").textContent =
-                user.email || "";
-
-            await loadRecords();
-
+            showMessage("Ошибка проверки авторизации: " + error.message);
         } else {
-
-            authBlock.classList.remove("hidden");
-            userBlock.classList.add("hidden");
-
+            updateInterface(data.session?.user || null);
         }
 
-    }
-
-    // Проверка авторизации при открытии страницы
-    const { data: { session } } = await supabase.auth.getSession();
-
-    await updateInterface(session?.user || null);
-
-    // Отслеживание входа и выхода
-    supabase.auth.onAuthStateChange((event, session) => {
-        updateInterface(session?.user || null);
-    
-        if (event === "SIGNED_IN") {
-            window.location.href =
-                "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
-        }
-    });
-
-    showMessage(
-        session?.user
-            ? "Вы авторизованы."
-            : "Войдите или зарегистрируйтесь."
-    );
-
-</script>
+    </script>
 
 </body>
 </html>
