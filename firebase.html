@@ -478,6 +478,7 @@
 
         // Проверка авторизации
         auth.onAuthStateChanged(async (user) => {
+            console.log("Firebase Auth State:", user);
             currentUser = user;
 
             if (user) {
