@@ -176,7 +176,8 @@
                 auth: {
                     persistSession: false,
                     autoRefreshToken: false,
-                    detectSessionInUrl: true
+                    detectSessionInUrl: true,
+                    flowType: "implicit"
                 }
             }
         );
@@ -250,24 +251,22 @@
 
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
-
+        
             message.textContent = "";
-
-            const { error } =
-                await supabase.auth.signInWithOAuth({
-                    provider: provider,
-                    options: {
-                        redirectTo:
-                            window.location.origin +
-                            window.location.pathname
+        
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: provider,
+                options: {
+                    redirectTo: window.location.origin + window.location.pathname,
+                    queryParams: {
+                        prompt: "select_account"
                     }
-                });
-
+                }
+            });
+        
             if (error) {
-                message.textContent =
-                    "Ошибка авторизации: " + error.message;
+                message.textContent = "Ошибка авторизации: " + error.message;
             }
-
         }
 
         // Кнопка Google
