@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
@@ -6,10 +7,6 @@
     <title>Регистрация и вход — Supabase</title>
 
     <style>
-        * {
-            box-sizing: border-box;
-        }
-
         body {
             max-width: 400px;
             margin: 40px auto;
@@ -86,17 +83,14 @@
         <h2>Регистрация</h2>
 
         <label for="register-name">Имя</label>
-        <input id="register-name" name="name"
-               autocomplete="name" required>
+        <input id="register-name" name="name" required>
 
         <label for="register-email">Email</label>
-        <input id="register-email" name="email"
-               type="email" autocomplete="email" required>
+        <input id="register-email" name="email" type="email" required>
 
         <label for="register-password">Пароль</label>
         <input id="register-password" name="password"
-               type="password" minlength="6"
-               autocomplete="new-password" required>
+               type="password" minlength="6" required>
 
         <button type="submit">Зарегистрироваться</button>
     </form>
@@ -105,12 +99,11 @@
         <h2>Вход</h2>
 
         <label for="login-email">Email</label>
-        <input id="login-email" name="email"
-               type="email" autocomplete="email" required>
+        <input id="login-email" name="email" type="email" required>
 
         <label for="login-password">Пароль</label>
         <input id="login-password" name="password"
-               type="password" autocomplete="current-password" required>
+               type="password" required>
 
         <button type="submit">Войти</button>
 
@@ -127,9 +120,7 @@
         </div>
     </form>
 
-    <p id="message" role="status" aria-live="polite">
-        Подключение к Supabase...
-    </p>
+    <p id="message" role="status" aria-live="polite"></p>
 
     <a href="/clicker/" class="flutter-btn">
         Перейти в приложение Flutter
@@ -143,142 +134,106 @@
         // Подключение к Supabase
         const supabase = createClient(
             "https://clevzrprezeqcgwjbysy.supabase.co",
-            "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
+            "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy",
+            {
+                auth: {
+                    persistSession: false,
+                    autoRefreshToken: false,
+                    detectSessionInUrl: true
+                }
+            }
         );
 
         const message = document.querySelector("#message");
 
-        const registerForm =
-            document.querySelector("#register-form");
-
-        const loginForm =
-            document.querySelector("#login-form");
-
-        // Сообщения пользователю
-        function showMessage(text) {
-            message.textContent = text;
-        }
+        const registerForm = document.querySelector("#register-form");
+        const loginForm = document.querySelector("#login-form");
 
         // Регистрация
         registerForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 
-            const name =
-                document.querySelector("#register-name").value.trim();
+            message.textContent = "Регистрация...";
 
-            const email =
-                document.querySelector("#register-email").value.trim();
-
-            const password =
-                document.querySelector("#register-password").value;
-
-            showMessage("Регистрация...");
+            const name = document.querySelector("#register-name").value.trim();
+            const email = document.querySelector("#register-email").value.trim();
+            const password = document.querySelector("#register-password").value;
 
             const { data, error } = await supabase.auth.signUp({
                 email,
                 password,
                 options: {
-                    data: {
-                        name: name
-                    }
+                    data: { name }
                 }
             });
 
             if (error) {
-                showMessage("Ошибка регистрации: " + error.message);
+                message.textContent = "Ошибка регистрации: " + error.message;
                 return;
             }
 
-            showMessage(
-                data.session
-                    ? `Регистрация успешна, ${name}!`
-                    : `Регистрация успешна, ${name}! Проверьте почту для подтверждения email.`
-            );
+            message.textContent = data.session
+                ? "Регистрация успешна!"
+                : "Регистрация успешна! Проверьте почту для подтверждения email.";
         });
 
         // Вход по email и паролю
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
 
-            const email =
-                document.querySelector("#login-email").value.trim();
+            message.textContent = "Выполняется вход...";
 
-            const password =
-                document.querySelector("#login-password").value;
+            const email = document.querySelector("#login-email").value.trim();
+            const password = document.querySelector("#login-password").value;
 
-            showMessage("Выполняется вход...");
-
-            const { data, error } =
-                await supabase.auth.signInWithPassword({
-                    email,
-                    password
-                });
+            const { error } = await supabase.auth.signInWithPassword({
+                email,
+                password
+            });
 
             if (error) {
-                showMessage("Ошибка входа: " + error.message);
+                message.textContent = "Ошибка входа: " + error.message;
                 return;
             }
 
-            const userName =
-                data.user?.user_metadata?.name ||
-                data.user?.user_metadata?.full_name ||
-                "Пользователь";
-
-            showMessage(
-                `Вы вошли как ${userName} (${data.user.email})`
-            );
+            message.textContent = "Вход выполнен успешно!";
         });
 
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
 
-            showMessage("Переход к авторизации...");
+            message.textContent = "Переход к авторизации...";
 
-            const { error } =
-                await supabase.auth.signInWithOAuth({
-                    provider: provider,
-                    options: {
-                        // После авторизации возвращаемся на этот сайт
-                        redirectTo:
-                            window.location.origin +
-                            window.location.pathname
-                    }
-                });
+            const { error } = await supabase.auth.signInWithOAuth({
+                provider: provider,
+                options: {
+                    redirectTo: window.location.origin + window.location.pathname
+                }
+            });
 
             if (error) {
-                showMessage("Ошибка авторизации: " + error.message);
+                message.textContent = "Ошибка авторизации: " + error.message;
             }
         }
 
         // Кнопка Google
-        document.querySelector("#btn-google")
-            .addEventListener("click", () => {
-                loginWithProvider("google");
-            });
+        document.querySelector("#btn-google").addEventListener("click", () => {
+            loginWithProvider("google");
+        });
 
         // Кнопка GitHub
-        document.querySelector("#btn-github")
-            .addEventListener("click", () => {
-                loginWithProvider("github");
-            });
+        document.querySelector("#btn-github").addEventListener("click", () => {
+            loginWithProvider("github");
+        });
 
-        // Проверка текущей авторизации
-        const { data, error } = await supabase.auth.getSession();
-
-        if (error) {
-            showMessage("Ошибка подключения: " + error.message);
-        } else if (data.session) {
-            const user = data.session.user;
-
-            showMessage(
-                `Вы уже авторизованы: ${user.email}`
-            );
-        } else {
-            showMessage("Введите данные или выберите способ входа.");
-        }
+        // Сообщение после возврата от Google или GitHub
+        supabase.auth.onAuthStateChange((event, session) => {
+            if (event === "SIGNED_IN" && session) {
+                message.textContent = "Вход выполнен успешно!";
+            }
+        });
 
     </script>
 
 </body>
 </html>
-```
