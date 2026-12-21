@@ -64,6 +64,13 @@
             border-radius: 4px;
         }
 
+        .notification-btn {
+            background: #1769aa;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
         .repository-btn {
             display: block;
             box-sizing: border-box;
@@ -115,6 +122,11 @@
 
         .status {
             color: green;
+        }
+
+        #notification-status {
+            font-size: 14px;
+            color: #555;
         }
     </style>
 </head>
@@ -185,14 +197,16 @@
 
             <p class="status">Вы авторизованы</p>
 
-            <button id="enable-notifications" type="button">
+            <button id="enable-notifications"
+                    class="notification-btn"
+                    type="button">
                 Включить уведомления
             </button>
-            
+
             <p id="notification-status">
-                Уведомления не включены
+                Уведомления не включены.
             </p>
-            
+
             <button id="btn-logout" class="logout-btn">
                 Выйти из аккаунта
             </button>
@@ -227,7 +241,8 @@
 
     <a class="repository-btn"
        href="https://github.com/Cloud-prgr/Cloud-prgr.github.io"
-       target="_blank">
+       target="_blank"
+       rel="noopener noreferrer">
         Открыть репозиторий GitHub
     </a>
 
@@ -237,7 +252,6 @@
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
     <script>
-
         // Настройки Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyC4W9MF5UeWLwYhYNE8qYYN0D68e4ar6OM",
@@ -266,6 +280,9 @@
 
         const onlineList = document.querySelector("#online-list");
 
+        const notificationStatus =
+            document.querySelector("#notification-status");
+
         // Ссылки на разделы базы данных
         const messagesRef = database.ref("messages");
         const onlineUsers = database.ref("online");
@@ -279,6 +296,53 @@
         let presenceRef = null;
         let presenceConnectionRef = null;
         let presenceConnectionListener = null;
+
+        // Переменные уведомлений
+        let notificationWorker = null;
+        let notificationMessagesRef = null;
+        let notificationMessagesHandler = null;
+        let notificationListenerVersion = 0;
+
+        // Регистрация Service Worker
+        let notificationRegistrationPromise = null;
+
+        if ("serviceWorker" in navigator &&
+            "Notification" in window) {
+
+            notificationRegistrationPromise =
+                navigator.serviceWorker
+                    .register("/firebase-notifications-sw.js")
+                    .then(function (registration) {
+
+                        notificationWorker = registration;
+
+                        console.log(
+                            "Service Worker уведомлений зарегистрирован."
+                        );
+
+                        return registration;
+
+                    })
+                    .catch(function (error) {
+
+                        console.error(
+                            "Ошибка регистрации Service Worker:",
+                            error
+                        );
+
+                        notificationStatus.textContent =
+                            "Не удалось зарегистрировать уведомления.";
+
+                        return null;
+
+                    });
+
+        } else {
+
+            notificationStatus.textContent =
+                "Браузер не поддерживает системные уведомления.";
+
+        }
 
 
         // Сохранение пользователя в базе данных
@@ -430,7 +494,6 @@
         // Отображение сообщений чата
         function startChat() {
 
-            // Не создаём повторные обработчики
             if (messagesListener) {
                 messagesRef.off("value", messagesListener);
             }
@@ -584,7 +647,6 @@
         // Регистрация присутствия пользователя
         async function startPresence(user) {
 
-            // Если обработчик уже существует, отключаем его
             if (presenceConnectionRef &&
                 presenceConnectionListener) {
 
@@ -609,10 +671,8 @@
 
                 try {
 
-                    // Удаляем пользователя при отключении от Firebase
                     await presenceRef.onDisconnect().remove();
 
-                    // Добавляем пользователя в список онлайн
                     await presenceRef.set({
 
                         connected: true,
@@ -641,7 +701,6 @@
         // Очистка присутствия перед выходом
         async function removePresence() {
 
-            // Останавливаем отслеживание соединения
             if (presenceConnectionRef &&
                 presenceConnectionListener) {
 
@@ -655,7 +714,6 @@
 
             }
 
-            // Удаляем запись пользователя
             if (presenceRef) {
 
                 await presenceRef.onDisconnect().cancel();
@@ -669,12 +727,232 @@
         }
 
 
+        // Отключение отслеживания уведомлений
+        function stopNotificationListener() {
+
+            notificationListenerVersion++;
+
+            if (notificationMessagesRef &&
+                notificationMessagesHandler) {
+
+                notificationMessagesRef.off(
+                    "child_added",
+                    notificationMessagesHandler
+                );
+
+            }
+
+            notificationMessagesRef = null;
+            notificationMessagesHandler = null;
+
+        }
+
+
+        // Запуск отслеживания новых сообщений для уведомлений
+        async function startNotificationListener(user) {
+
+            if (!notificationWorker ||
+                !("Notification" in window) ||
+                Notification.permission !== "granted") {
+
+                return;
+            }
+
+            // Останавливаем предыдущую подписку
+            stopNotificationListener();
+
+            const currentVersion = notificationListenerVersion;
+
+            const messagesQuery = database.ref("messages")
+                .orderByChild("createdAt")
+                .limitToLast(50);
+
+            try {
+
+                // Получаем список сообщений, которые уже существуют
+                const initialSnapshot =
+                    await messagesQuery.once("value");
+
+                // Проверяем, что пользователь всё ещё авторизован
+                if (currentVersion !== notificationListenerVersion ||
+                    !currentUser ||
+                    currentUser.uid !== user.uid) {
+
+                    return;
+
+                }
+
+                const knownMessages = new Set();
+
+                initialSnapshot.forEach((child) => {
+                    knownMessages.add(child.key);
+                });
+
+                // Обрабатываем только сообщения, которых не было
+                // в первоначальном списке
+                notificationMessagesHandler = function (snapshot) {
+
+                    if (knownMessages.has(snapshot.key)) {
+                        return;
+                    }
+
+                    knownMessages.add(snapshot.key);
+
+                    const data = snapshot.val();
+
+                    if (!data) return;
+
+                    // Не уведомляем автора собственного сообщения
+                    if (data.uid === user.uid) {
+                        return;
+                    }
+
+                    if (!data.text) {
+                        return;
+                    }
+
+                    showNewMessageNotification(snapshot.key, data);
+
+                };
+
+                notificationMessagesRef = messagesQuery;
+
+                // Подключаем отслеживание новых сообщений
+                messagesQuery.on(
+                    "child_added",
+                    notificationMessagesHandler
+                );
+
+                console.log("Отслеживание уведомлений запущено.");
+
+            } catch (error) {
+
+                console.error(
+                    "Ошибка отслеживания уведомлений:",
+                    error
+                );
+
+                notificationStatus.textContent =
+                    "Не удалось запустить отслеживание сообщений.";
+
+            }
+
+        }
+
+
+        // Показ системного уведомления
+        function showNewMessageNotification(messageId, data) {
+
+            if (!notificationWorker) return;
+
+            const senderName =
+                data.name || "Пользователь";
+
+            const messageText =
+                data.text.length > 120
+                    ? data.text.substring(0, 120) + "..."
+                    : data.text;
+
+            notificationWorker.showNotification(
+                "Новое сообщение от " + senderName,
+                {
+                    body: messageText,
+                    tag: "chat-message-" + messageId,
+                    data: {
+                        url: "/firebase.html"
+                    }
+                }
+            ).catch(function (error) {
+
+                console.error(
+                    "Ошибка показа уведомления:",
+                    error
+                );
+
+            });
+
+        }
+
+
+        // Включение уведомлений по нажатию кнопки
+        document.querySelector("#enable-notifications")
+            .addEventListener("click", async function () {
+
+                if (!("Notification" in window)) {
+
+                    notificationStatus.textContent =
+                        "Ваш браузер не поддерживает уведомления.";
+
+                    return;
+
+                }
+
+                try {
+
+                    // Браузер запрашивает разрешение у пользователя
+                    const permission =
+                        await Notification.requestPermission();
+
+                    if (permission !== "granted") {
+
+                        notificationStatus.textContent =
+                            "Разрешение на уведомления не предоставлено.";
+
+                        return;
+
+                    }
+
+                    notificationStatus.textContent =
+                        "Разрешение получено. Настраиваем уведомления...";
+
+                    // Дожидаемся регистрации Service Worker
+                    const registration =
+                        await notificationRegistrationPromise;
+
+                    if (!registration) {
+
+                        notificationStatus.textContent =
+                            "Не удалось зарегистрировать Service Worker.";
+
+                        return;
+
+                    }
+
+                    notificationWorker = registration;
+
+                    if (currentUser) {
+
+                        await startNotificationListener(currentUser);
+
+                    }
+
+                    notificationStatus.textContent =
+                        "Уведомления включены.";
+
+                } catch (error) {
+
+                    console.error(
+                        "Ошибка включения уведомлений:",
+                        error
+                    );
+
+                    notificationStatus.textContent =
+                        "Ошибка включения уведомлений: " + error.message;
+
+                }
+
+            });
+
+
         // Проверка авторизации
         auth.onAuthStateChanged(async (user) => {
 
             console.log("Firebase Auth State:", user);
 
             currentUser = user;
+
+            // При смене пользователя останавливаем старую подписку
+            stopNotificationListener();
 
             if (user) {
 
@@ -696,6 +974,34 @@
                     startOnlineList();
 
                     startPresence(user);
+
+                    // Если разрешение уже выдавалось ранее,
+                    // запускаем уведомления автоматически
+                    if ("Notification" in window &&
+                        Notification.permission === "granted") {
+
+                        const registration =
+                            await notificationRegistrationPromise;
+
+                        if (registration &&
+                            currentUser &&
+                            currentUser.uid === user.uid) {
+
+                            notificationWorker = registration;
+
+                            await startNotificationListener(user);
+
+                            notificationStatus.textContent =
+                                "Уведомления включены.";
+
+                        }
+
+                    } else if ("Notification" in window) {
+
+                        notificationStatus.textContent =
+                            "Нажмите кнопку, чтобы включить уведомления.";
+
+                    }
 
                 } catch (error) {
 
@@ -752,6 +1058,9 @@
                 chatMessagesElement.innerHTML = "";
                 onlineList.innerHTML = "";
 
+                notificationStatus.textContent =
+                    "Войдите в аккаунт, чтобы настроить уведомления.";
+
             }
 
         });
@@ -763,10 +1072,13 @@
 
                 try {
 
-                    // Сначала удаляем пользователя из списка онлайн
+                    // Сначала отключаем уведомления
+                    stopNotificationListener();
+
+                    // Затем удаляем пользователя из списка онлайн
                     await removePresence();
 
-                    // Затем выходим из Firebase Authentication
+                    // Выходим из Firebase Authentication
                     await auth.signOut();
 
                     currentUser = null;
@@ -785,175 +1097,5 @@
 
     </script>
 
-
-
-
-
-    <script>
-        let notificationWorker = null;
-        let notificationMessagesRef = null;
-        let notificationMessagesHandler = null;
-        let notificationUser = null;
-    
-        // Регистрируем Service Worker
-        if ("serviceWorker" in navigator && "Notification" in window) {
-            navigator.serviceWorker.register("/firebase-notifications-sw.js")
-                .then(function (registration) {
-                    notificationWorker = registration;
-                    console.log("Notification Service Worker зарегистрирован");
-    
-                    if (Notification.permission === "granted" && notificationUser) {
-                        startNotificationListener(notificationUser);
-                    }
-                })
-                .catch(function (error) {
-                    console.error("Ошибка регистрации Service Worker:", error);
-                });
-        }
-    
-        // Запрашиваем разрешение на уведомления
-        document.getElementById("enable-notifications")
-            .addEventListener("click", async function () {
-                const status = document.getElementById("notification-status");
-    
-                if (!("Notification" in window)) {
-                    status.textContent = "Ваш браузер не поддерживает уведомления.";
-                    return;
-                }
-    
-                try {
-                    const permission = await Notification.requestPermission();
-    
-                    if (permission === "granted") {
-                        status.textContent = "Уведомления включены.";
-    
-                        if (notificationUser) {
-                            startNotificationListener(notificationUser);
-                        }
-                    } else {
-                        status.textContent = "Разрешение на уведомления не предоставлено.";
-                    }
-                } catch (error) {
-                    console.error(error);
-                    status.textContent = "Не удалось включить уведомления.";
-                }
-            });
-    
-        // Запускаем отслеживание новых сообщений
-        function startNotificationListener(user) {
-            if (!notificationWorker || Notification.permission !== "granted") {
-                return;
-            }
-    
-            // Не создаём повторную подписку
-            if (notificationMessagesRef && notificationMessagesHandler) {
-                notificationMessagesRef.off(
-                    "child_added",
-                    notificationMessagesHandler
-                );
-            }
-    
-            const messagesQuery = firebase.database()
-                .ref("messages")
-                .orderByChild("createdAt")
-                .limitToLast(50);
-    
-            notificationMessagesRef = messagesQuery;
-    
-            let initialized = false;
-            const queuedMessages = new Map();
-            const knownMessages = new Set();
-    
-            notificationMessagesHandler = function (snapshot) {
-                const message = snapshot.val();
-    
-                if (!message) return;
-    
-                if (!initialized) {
-                    queuedMessages.set(snapshot.key, message);
-                    return;
-                }
-    
-                showNewMessageNotification(snapshot.key, message, user);
-            };
-    
-            // Сначала подписываемся, затем получаем исходный список.
-            messagesQuery.on("child_added", notificationMessagesHandler);
-    
-            messagesQuery.once("value").then(function (snapshot) {
-                snapshot.forEach(function (child) {
-                    knownMessages.add(child.key);
-                });
-    
-                initialized = true;
-    
-                // Показываем только сообщения, появившиеся после входа.
-                queuedMessages.forEach(function (message, key) {
-                    if (!knownMessages.has(key)) {
-                        showNewMessageNotification(key, message, user);
-                    }
-                });
-    
-                queuedMessages.clear();
-            }).catch(function (error) {
-                console.error("Ошибка загрузки сообщений:", error);
-            });
-        }
-    
-        // Показываем системное уведомление
-        function showNewMessageNotification(messageId, message, user) {
-            // Не уведомляем автора собственного сообщения
-            if (message.uid === user.uid) {
-                return;
-            }
-    
-            // Не показываем пустые сообщения
-            if (!message.text) {
-                return;
-            }
-    
-            if (!notificationWorker) return;
-    
-            const senderName = message.name || "Пользователь";
-            const messageText = message.text.length > 120
-                ? message.text.substring(0, 120) + "..."
-                : message.text;
-    
-            notificationWorker.showNotification(
-                "Новое сообщение от " + senderName,
-                {
-                    body: messageText,
-                    icon: "/favicon.ico",
-                    tag: "chat-message-" + messageId,
-                    data: {
-                        url: "/firebase.html"
-                    }
-                }
-            ).catch(function (error) {
-                console.error("Ошибка показа уведомления:", error);
-            });
-        }
-    
-        // Следим за авторизацией
-        firebase.auth().onAuthStateChanged(function (user) {
-            notificationUser = user;
-    
-            if (notificationMessagesRef && notificationMessagesHandler) {
-                notificationMessagesRef.off(
-                    "child_added",
-                    notificationMessagesHandler
-                );
-    
-                notificationMessagesRef = null;
-                notificationMessagesHandler = null;
-            }
-    
-            if (user && Notification.permission === "granted") {
-                if (notificationWorker) {
-                    startNotificationListener(user);
-                }
-            }
-        });
-    </script>
 </body>
 </html>
