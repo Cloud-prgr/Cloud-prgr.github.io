@@ -1,3 +1,4 @@
+
 name: Flutter Build Web and APK
 
 on:
@@ -17,10 +18,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Set up Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -31,20 +32,28 @@ jobs:
           channel: stable
           cache: true
 
+      # Добавляем поддержку Web в существующий Flutter-проект
+      - name: Configure Flutter Web
+        run: flutter create . --platforms web
+
       - name: Install dependencies
         run: flutter pub get
 
+      # Собираем Web
       - name: Build Web
         run: flutter build web --release --base-href "/clicker/"
 
+      # Собираем Android APK
       - name: Build APK
         run: flutter build apk --release
 
+      # Подготавливаем папку для GitHub Pages
       - name: Prepare Web deployment
         run: |
           mkdir -p clicker
           cp -R build/web/. clicker/
 
+      # Публикуем Web-версию в репозиторий
       - name: Commit Web version
         run: |
           git config user.name "github-actions[bot]"
@@ -53,6 +62,7 @@ jobs:
           git commit -m "Update Flutter Web application [skip ci]" || echo "No changes to commit"
           git push
 
+      # Сохраняем Web как артефакт
       - name: Upload Web artifact
         uses: actions/upload-artifact@v4
         with:
@@ -60,6 +70,7 @@ jobs:
           path: build/web/
           retention-days: 7
 
+      # Сохраняем APK как артефакт
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
