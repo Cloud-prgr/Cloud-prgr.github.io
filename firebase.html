@@ -124,6 +124,7 @@
     <h1>Аккаунт Firebase</h1>
 
     <div id="auth-area">
+
         <form id="register-form">
             <h2>Регистрация</h2>
 
@@ -134,8 +135,10 @@
             <input id="register-email" type="email" required>
 
             <label for="register-password">Пароль</label>
-            <input id="register-password" type="password"
-                   minlength="6" required>
+            <input id="register-password"
+                   type="password"
+                   minlength="6"
+                   required>
 
             <button type="submit">Зарегистрироваться</button>
         </form>
@@ -155,14 +158,19 @@
                 Или войдите с помощью:
             </p>
 
-            <button type="button" id="btn-google" class="google-btn">
+            <button type="button"
+                    id="btn-google"
+                    class="google-btn">
                 Войти с помощью Google
             </button>
 
-            <button type="button" id="btn-github" class="github-btn">
+            <button type="button"
+                    id="btn-github"
+                    class="github-btn">
                 Войти с помощью GitHub
             </button>
         </form>
+
     </div>
 
     <p id="message" role="status" aria-live="polite"></p>
@@ -184,7 +192,9 @@
 
         <section>
             <h2>Пользователи онлайн</h2>
+
             <p>Сейчас на сайте:</p>
+
             <ul id="online-list"></ul>
         </section>
 
@@ -204,6 +214,7 @@
                 <button type="submit">Отправить</button>
             </form>
         </section>
+
     </div>
 
     <a class="repository-btn"
@@ -212,11 +223,13 @@
         Открыть репозиторий GitHub
     </a>
 
+    <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 
     <script>
+
         // Настройки Firebase
         const firebaseConfig = {
             apiKey: "AIzaSyC4W9MF5UeWLwYhYNE8qYYN0D68e4ar6OM",
@@ -235,31 +248,48 @@
         const auth = firebase.auth();
         const database = firebase.database();
 
+        // HTML-элементы
         const message = document.querySelector("#message");
         const authArea = document.querySelector("#auth-area");
         const app = document.querySelector("#app");
 
-        const chatMessages = database.ref("messages");
+        const chatMessagesElement =
+            document.querySelector("#chat-messages");
+
+        const onlineList = document.querySelector("#online-list");
+
+        // Ссылки на разделы базы данных
+        const messagesRef = database.ref("messages");
         const onlineUsers = database.ref("online");
 
+        // Переменные состояния
         let currentUser = null;
+
         let messagesListener = null;
         let onlineListener = null;
+
         let presenceRef = null;
+        let presenceConnectionRef = null;
+        let presenceConnectionListener = null;
+
 
         // Сохранение пользователя в базе данных
         async function saveUserData(user, name = "") {
+
             await database.ref("users/" + user.uid).update({
                 name: name || user.displayName || "Пользователь",
                 email: user.email || "",
                 provider: user.providerData[0]?.providerId || "password",
                 lastLogin: firebase.database.ServerValue.TIMESTAMP
             });
+
         }
+
 
         // Регистрация
         document.querySelector("#register-form")
             .addEventListener("submit", async (event) => {
+
                 event.preventDefault();
 
                 message.textContent = "";
@@ -274,9 +304,11 @@
                     document.querySelector("#register-password").value;
 
                 try {
+
                     const result =
                         await auth.createUserWithEmailAndPassword(
-                            email, password
+                            email,
+                            password
                         );
 
                     await result.user.updateProfile({
@@ -289,14 +321,19 @@
                         "Регистрация прошла успешно.";
 
                 } catch (error) {
+
                     message.textContent =
                         "Ошибка регистрации: " + error.message;
+
                 }
+
             });
 
-        // Вход по email и паролю
+
+        // Вход по Email и паролю
         document.querySelector("#login-form")
             .addEventListener("submit", async (event) => {
+
                 event.preventDefault();
 
                 message.textContent = "";
@@ -308,41 +345,65 @@
                     document.querySelector("#login-password").value;
 
                 try {
-                    await auth.signInWithEmailAndPassword(email, password);
-                    message.textContent = "Вход выполнен успешно.";
+
+                    await auth.signInWithEmailAndPassword(
+                        email,
+                        password
+                    );
+
+                    message.textContent =
+                        "Вход выполнен успешно.";
 
                 } catch (error) {
+
                     message.textContent =
                         "Ошибка входа: " + error.message;
+
                 }
+
             });
 
+
         // Вход через Google или GitHub
-        
         async function loginWithProvider(provider) {
+
             let authProvider;
-        
+
             if (provider === "google") {
+
                 authProvider = new firebase.auth.GoogleAuthProvider();
+
                 authProvider.setCustomParameters({
                     prompt: "select_account"
                 });
+
             } else {
+
                 authProvider = new firebase.auth.GithubAuthProvider();
+
             }
-        
+
             try {
-                const result = await auth.signInWithPopup(authProvider);
-        
-                console.log("Успешная авторизация:", result.user);
-        
+
+                const result =
+                    await auth.signInWithPopup(authProvider);
+
+                console.log(
+                    "Успешная авторизация:",
+                    result.user
+                );
+
                 message.textContent = "Вы успешно вошли!";
+
             } catch (error) {
+
                 console.error("Ошибка авторизации:", error);
-        
+
                 message.textContent =
                     "Ошибка авторизации: " + error.message;
+
             }
+
         }
 
 
@@ -351,17 +412,27 @@
                 loginWithProvider("google");
             });
 
+
         document.querySelector("#btn-github")
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
 
+
         // Отображение сообщений чата
         function startChat() {
+
+            // Не создаём повторные обработчики
+            if (messagesListener) {
+                messagesRef.off("value", messagesListener);
+            }
+
             messagesListener = (snapshot) => {
-                chatMessages.innerHTML = "";
+
+                chatMessagesElement.innerHTML = "";
 
                 snapshot.forEach((child) => {
+
                     const data = child.val();
 
                     const item = document.createElement("div");
@@ -369,7 +440,8 @@
 
                     const name = document.createElement("div");
                     name.className = "chat-name";
-                    name.textContent = data.name || "Пользователь";
+                    name.textContent =
+                        data.name || "Пользователь";
 
                     const text = document.createElement("div");
                     text.textContent = data.text || "";
@@ -378,112 +450,226 @@
                     time.className = "chat-time";
 
                     if (data.createdAt) {
+
                         time.textContent =
-                            new Date(data.createdAt).toLocaleString("ru-RU");
+                            new Date(data.createdAt)
+                                .toLocaleString("ru-RU");
+
                     }
 
                     item.append(name, text, time);
-                    chatMessages.appendChild(item);
+
+                    chatMessagesElement.appendChild(item);
+
                 });
 
-                chatMessages.scrollTop = chatMessages.scrollHeight;
+                chatMessagesElement.scrollTop =
+                    chatMessagesElement.scrollHeight;
+
             };
 
-            chatMessages.orderByChild("createdAt").limitToLast(50)
+            messagesRef
+                .orderByChild("createdAt")
+                .limitToLast(50)
                 .on("value", messagesListener);
+
         }
+
 
         // Отправка сообщения
         document.querySelector("#chat-form")
             .addEventListener("submit", async (event) => {
+
                 event.preventDefault();
 
-                if (!currentUser) return;
+                if (!currentUser) {
+                    message.textContent =
+                        "Сначала войдите в аккаунт.";
+                    return;
+                }
 
-                const input = document.querySelector("#chat-input");
+                const input =
+                    document.querySelector("#chat-input");
+
                 const text = input.value.trim();
 
                 if (!text) return;
 
                 try {
-                    await chatMessages.push({
+
+                    await messagesRef.push({
+
                         uid: currentUser.uid,
-                        name: currentUser.displayName || "Пользователь",
+
+                        name: currentUser.displayName
+                            || "Пользователь",
+
                         text: text,
-                        createdAt: firebase.database.ServerValue.TIMESTAMP
+
+                        createdAt:
+                            firebase.database.ServerValue.TIMESTAMP
+
                     });
 
                     input.value = "";
 
+                    message.textContent = "";
+
                 } catch (error) {
+
                     message.textContent =
                         "Ошибка отправки сообщения: " + error.message;
+
                 }
+
             });
+
 
         // Отображение пользователей онлайн
         function startOnlineList() {
+
+            if (onlineListener) {
+                onlineUsers.off("value", onlineListener);
+            }
+
             onlineListener = (snapshot) => {
-                const list = document.querySelector("#online-list");
-                list.innerHTML = "";
+
+                onlineList.innerHTML = "";
 
                 let count = 0;
 
                 snapshot.forEach((child) => {
+
                     const data = child.val();
 
                     if (data.connected === true) {
+
                         count++;
 
                         const item = document.createElement("li");
-                        item.className = "online-user";
-                        item.textContent = data.name || "Пользователь";
 
-                        list.appendChild(item);
+                        item.className = "online-user";
+
+                        item.textContent =
+                            data.name || "Пользователь";
+
+                        onlineList.appendChild(item);
+
                     }
+
                 });
 
                 if (count === 0) {
-                    list.textContent = "Пока никого нет.";
+
+                    onlineList.textContent =
+                        "Пока никого нет.";
+
                 }
+
             };
 
             onlineUsers.on("value", onlineListener);
+
         }
+
 
         // Регистрация присутствия пользователя
         async function startPresence(user) {
+
+            // Если обработчик уже существует, отключаем его
+            if (presenceConnectionRef &&
+                presenceConnectionListener) {
+
+                presenceConnectionRef.off(
+                    "value",
+                    presenceConnectionListener
+                );
+
+            }
+
             presenceRef = onlineUsers.child(user.uid);
 
-            const connectedRef =
+            presenceConnectionRef =
                 database.ref(".info/connected");
 
-            connectedRef.on("value", async (snapshot) => {
-                if (snapshot.val() === true && currentUser) {
-                    try {
-                        await presenceRef.onDisconnect().set({
-                            connected: false,
-                            name: user.displayName || "Пользователь"
-                        });
+            presenceConnectionListener = async (snapshot) => {
 
-                        await presenceRef.set({
-                            connected: true,
-                            name: user.displayName || "Пользователь"
-                        });
-                    } catch (error) {
-                        message.textContent =
-                            "Ошибка статуса онлайн: " + error.message;
-                    }
+                if (snapshot.val() !== true) return;
+
+                if (!currentUser ||
+                    currentUser.uid !== user.uid) return;
+
+                try {
+
+                    // Удаляем пользователя при отключении от Firebase
+                    await presenceRef.onDisconnect().remove();
+
+                    // Добавляем пользователя в список онлайн
+                    await presenceRef.set({
+
+                        connected: true,
+
+                        name: user.displayName || "Пользователь"
+
+                    });
+
+                } catch (error) {
+
+                    message.textContent =
+                        "Ошибка статуса онлайн: " + error.message;
+
                 }
-            });
+
+            };
+
+            presenceConnectionRef.on(
+                "value",
+                presenceConnectionListener
+            );
+
         }
+
+
+        // Очистка присутствия перед выходом
+        async function removePresence() {
+
+            // Останавливаем отслеживание соединения
+            if (presenceConnectionRef &&
+                presenceConnectionListener) {
+
+                presenceConnectionRef.off(
+                    "value",
+                    presenceConnectionListener
+                );
+
+                presenceConnectionRef = null;
+                presenceConnectionListener = null;
+
+            }
+
+            // Удаляем запись пользователя
+            if (presenceRef) {
+
+                await presenceRef.onDisconnect().cancel();
+
+                await presenceRef.remove();
+
+                presenceRef = null;
+
+            }
+
+        }
+
 
         // Проверка авторизации
         auth.onAuthStateChanged(async (user) => {
+
             console.log("Firebase Auth State:", user);
+
             currentUser = user;
 
             if (user) {
+
                 authArea.style.display = "none";
                 app.style.display = "block";
 
@@ -494,49 +680,101 @@
                     "Email: " + (user.email || "Не указан");
 
                 try {
+
                     await saveUserData(user);
 
                     startChat();
+
                     startOnlineList();
+
                     startPresence(user);
 
                 } catch (error) {
+
                     message.textContent =
                         "Ошибка работы с базой: " + error.message;
+
                 }
 
             } else {
+
                 authArea.style.display = "block";
                 app.style.display = "none";
 
+                // Отключаем прослушивание сообщений
                 if (messagesListener) {
-                    chatMessages.off("value", messagesListener);
+
+                    messagesRef.off(
+                        "value",
+                        messagesListener
+                    );
+
                     messagesListener = null;
+
                 }
 
+                // Отключаем список пользователей
                 if (onlineListener) {
-                    onlineUsers.off("value", onlineListener);
+
+                    onlineUsers.off(
+                        "value",
+                        onlineListener
+                    );
+
                     onlineListener = null;
+
                 }
 
-                if (presenceRef) {
-                    presenceRef.remove();
-                    presenceRef = null;
+                // Отключаем отслеживание соединения
+                if (presenceConnectionRef &&
+                    presenceConnectionListener) {
+
+                    presenceConnectionRef.off(
+                        "value",
+                        presenceConnectionListener
+                    );
+
+                    presenceConnectionRef = null;
+                    presenceConnectionListener = null;
+
                 }
+
+                presenceRef = null;
+
+                chatMessagesElement.innerHTML = "";
+                onlineList.innerHTML = "";
+
             }
+
         });
+
 
         // Выход из аккаунта
         document.querySelector("#btn-logout")
             .addEventListener("click", async () => {
+
                 try {
+
+                    // Сначала удаляем пользователя из списка онлайн
+                    await removePresence();
+
+                    // Затем выходим из Firebase Authentication
                     await auth.signOut();
-                    message.textContent = "Вы вышли из аккаунта.";
+
+                    currentUser = null;
+
+                    message.textContent =
+                        "Вы вышли из аккаунта.";
+
                 } catch (error) {
+
                     message.textContent =
                         "Ошибка выхода: " + error.message;
+
                 }
+
             });
+
     </script>
 
 </body>
