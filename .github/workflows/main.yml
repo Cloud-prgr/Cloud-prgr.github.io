@@ -1,49 +1,69 @@
+
 name: Flutter Build Web and APK
+
 on:
   push:
-    branches: [ "main" ]
+    branches:
+      - main
+    paths-ignore:
+      - 'clicker/**'
+  workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      # 1. Клонируем код
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      # 2. Устанавливаем Flutter (кеш включён для ускорения)
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
       - name: Set up Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
-      # 4. flutter create Web (результат появится в build/web)
-      - name: Build Web
-        run: flutter create . --project-name Cloud-prgr_github_io
-      # 3. Получаем зависимости
+
       - name: Install dependencies
         run: flutter pub get
 
-      # 4. Собираем Web (результат появится в build/web)
       - name: Build Web
-        run: flutter build web --base-href "/build/web/"
-      - name: Commit and Push build/web
+        run: flutter build web --release --base-href "/clicker/"
+
+      - name: Build APK
+        run: flutter build apk --release
+
+      - name: Prepare Web deployment
+        run: |
+          mkdir -p clicker
+          cp -R build/web/. clicker/
+
+      - name: Commit Web version
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add build/web -f 
-          git commit -m "Auto-build: update build/web [skip ci]" || echo "No changes to commit"
-          git push 
+          git add clicker
+          git commit -m "Update Flutter Web application [skip ci]" || echo "No changes to commit"
+          git push
 
-      # 6. Собираем APK (результат появится в build/app/outputs/flutter-apk/)
-      #- name: Build APK
-      #  run: flutter build apk --release
+      - name: Upload Web artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-web
+          path: build/web/
+          retention-days: 7
 
-      # 7. Сохраняем APK как артефакт
-      #- name: Upload APK Artifact
-      #  uses: actions/upload-artifact@v4
-      #  with:
-      #    name: android-apk
-      #    path: build/app/outputs/flutter-apk/app-release.apk
-      #    retention-days: 7
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: flutter-android-apk
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 7
