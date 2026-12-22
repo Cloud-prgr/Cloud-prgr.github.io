@@ -58,8 +58,11 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add clicker android .metadata
-          git commit -m "Save Flutter Android project [skip ci]" || echo "No changes to commit"
+
+          git add clicker
+          git commit -m "Update Flutter Web application [skip ci]" || echo "No changes to commit"
+
+          git pull --rebase origin main
           git push
 
       # Сохраняем Web как артефакт
