@@ -57,17 +57,21 @@
             border-radius: 4px;
         }
 
+        .flutter-container {
+            text-align: center;
+            margin: 24px 0;
+        }
+
         .flutter-btn {
-            display: block;
+            display: inline-block;
             box-sizing: border-box;
             text-align: center;
             text-decoration: none;
             background-color: #02569B;
             color: white;
-            padding: 12px;
-            border-radius: 4px;
+            padding: 12px 24px;
+            border-radius: 8px;
             font-weight: bold;
-            margin-top: 24px;
         }
 
         .flutter-btn:hover {
@@ -87,11 +91,21 @@
         <input id="register-name" name="name" required>
 
         <label for="register-email">Email</label>
-        <input id="register-email" name="email" type="email" required>
+        <input
+            id="register-email"
+            name="email"
+            type="email"
+            required
+        >
 
         <label for="register-password">Пароль</label>
-        <input id="register-password" name="password"
-               type="password" minlength="6" required>
+        <input
+            id="register-password"
+            name="password"
+            type="password"
+            minlength="6"
+            required
+        >
 
         <button type="submit">Зарегистрироваться</button>
     </form>
@@ -100,22 +114,39 @@
         <h2>Вход</h2>
 
         <label for="login-email">Email</label>
-        <input id="login-email" name="email" type="email" required>
+        <input
+            id="login-email"
+            name="email"
+            type="email"
+            required
+        >
 
         <label for="login-password">Пароль</label>
-        <input id="login-password" name="password"
-               type="password" required>
+        <input
+            id="login-password"
+            name="password"
+            type="password"
+            required
+        >
 
         <button type="submit">Войти</button>
 
         <div style="margin-top: 24px; text-align: center;">
             <p>Или войдите с помощью:</p>
 
-            <button type="button" id="btn-google" class="google-btn">
+            <button
+                type="button"
+                id="btn-google"
+                class="google-btn"
+            >
                 Войти с помощью Google
             </button>
 
-            <button type="button" id="btn-github" class="github-btn">
+            <button
+                type="button"
+                id="btn-github"
+                class="github-btn"
+            >
                 Войти с помощью GitHub
             </button>
         </div>
@@ -123,46 +154,44 @@
 
     <p id="message" role="status" aria-live="polite"></p>
 
-    <a href="/clicker/" class="flutter-btn">
-        Перейти в приложение Flutter
-    </a>
+    <div class="flutter-container">
+        <a href="/clicker/" class="flutter-btn">
+            🐹 Открыть Хомяк-кликер
+        </a>
+    </div>
 
-    <a href="/clicker/" class="flutter-btn">
-    🐹 Открыть Хомяк-кликер
-    </a>
-    
     <script type="module">
         import { createClient } from
             "https://esm.sh/@supabase/supabase-js@2";
-    
+
         // Подключение к Supabase
         const supabase = createClient(
             "https://clevzrprezeqcgwjbysy.supabase.co",
             "sb_publishable_Eprq-KkF_oR1rLIfCD_UJQ_VV0RxQSy"
         );
-    
+
         const message = document.querySelector("#message");
         const registerForm = document.querySelector("#register-form");
         const loginForm = document.querySelector("#login-form");
-    
+
         const repositoryUrl =
             "https://github.com/Cloud-prgr/Cloud-prgr.github.io";
-    
+
         // Регистрация
         registerForm.addEventListener("submit", async (event) => {
             event.preventDefault();
-    
+
             message.textContent = "";
-    
+
             const name =
                 document.querySelector("#register-name").value.trim();
-    
+
             const email =
                 document.querySelector("#register-email").value.trim();
-    
+
             const password =
                 document.querySelector("#register-password").value;
-    
+
             const { error } = await supabase.auth.signUp({
                 email,
                 password,
@@ -170,7 +199,7 @@
                     data: { name }
                 }
             });
-    
+
             if (error) {
                 message.textContent =
                     "Ошибка регистрации: " + error.message;
@@ -179,24 +208,24 @@
                     "Регистрация прошла успешно. Теперь можно войти.";
             }
         });
-    
-        // Вход по email и паролю
+
+        // Вход по Email и паролю
         loginForm.addEventListener("submit", async (event) => {
             event.preventDefault();
-    
+
             message.textContent = "";
-    
+
             const email =
                 document.querySelector("#login-email").value.trim();
-    
+
             const password =
                 document.querySelector("#login-password").value;
-    
+
             const { error } = await supabase.auth.signInWithPassword({
                 email,
                 password
             });
-    
+
             if (error) {
                 message.textContent =
                     "Ошибка входа: " + error.message;
@@ -204,13 +233,13 @@
                 window.location.replace(repositoryUrl);
             }
         });
-    
+
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
             message.textContent = "";
-    
+
             sessionStorage.setItem("oauth_redirect_pending", "true");
-    
+
             const { error } = await supabase.auth.signInWithOAuth({
                 provider: provider,
                 options: {
@@ -221,27 +250,27 @@
                     }
                 }
             });
-    
+
             if (error) {
                 sessionStorage.removeItem("oauth_redirect_pending");
-    
+
                 message.textContent =
                     "Ошибка авторизации: " + error.message;
             }
         }
-    
+
         // Кнопка Google
         document.querySelector("#btn-google")
             .addEventListener("click", () => {
                 loginWithProvider("google");
             });
-    
+
         // Кнопка GitHub
         document.querySelector("#btn-github")
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
-    
+
         // Проверка завершения OAuth-авторизации
         supabase.auth.onAuthStateChange((event, session) => {
             if (
@@ -250,7 +279,7 @@
                 sessionStorage.getItem("oauth_redirect_pending") === "true"
             ) {
                 sessionStorage.removeItem("oauth_redirect_pending");
-    
+
                 window.location.replace(repositoryUrl);
             }
         });
