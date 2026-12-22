@@ -57,6 +57,13 @@
             border-radius: 4px;
         }
 
+        .anonymous-btn {
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+
         .logout-btn {
             background: #b3261e;
             color: white;
@@ -82,20 +89,26 @@
             border-radius: 4px;
             margin: 20px 0;
         }
+
+        .flutter-container {
+            text-align: center;
+            margin: 20px 0;
+        }
+
         .flutter-btn {
             display: inline-block;
-            padding: 12px 20px;
-            margin: 10px 0;
-            background-color: #4caf50;
+            box-sizing: border-box;
+            padding: 12px 24px;
+            background: #4caf50;
             color: white;
             text-decoration: none;
             border-radius: 8px;
             font-weight: bold;
             text-align: center;
         }
-        
+
         .flutter-btn:hover {
-            background-color: #388e3c;
+            background: #388e3c;
         }
 
         #app {
@@ -162,10 +175,12 @@
             <input id="register-email" type="email" required>
 
             <label for="register-password">Пароль</label>
-            <input id="register-password"
-                   type="password"
-                   minlength="6"
-                   required>
+            <input
+                id="register-password"
+                type="password"
+                minlength="6"
+                required
+            >
 
             <button type="submit">Зарегистрироваться</button>
         </form>
@@ -185,18 +200,30 @@
                 Или войдите с помощью:
             </p>
 
-            <button type="button"
-                    id="btn-google"
-                    class="google-btn">
+            <button type="button" id="btn-google" class="google-btn">
                 Войти с помощью Google
             </button>
 
-            <button type="button"
-                    id="btn-github"
-                    class="github-btn">
+            <button type="button" id="btn-github" class="github-btn">
                 Войти с помощью GitHub
             </button>
         </form>
+
+        <section>
+            <h2>Анонимный вход</h2>
+            <p>
+                Можно войти без регистрации и использовать общий чат
+                под именем «Анонимный пользователь».
+            </p>
+
+            <button
+                type="button"
+                id="btn-anonymous"
+                class="anonymous-btn"
+            >
+                Войти анонимно
+            </button>
+        </section>
 
     </div>
 
@@ -212,9 +239,11 @@
 
             <p class="status">Вы авторизованы</p>
 
-            <button id="enable-notifications"
-                    class="notification-btn"
-                    type="button">
+            <button
+                id="enable-notifications"
+                class="notification-btn"
+                type="button"
+            >
                 Включить уведомления
             </button>
 
@@ -222,16 +251,14 @@
                 Уведомления не включены.
             </p>
 
-            <button id="btn-logout" class="logout-btn">
+            <button id="btn-logout" class="logout-btn" type="button">
                 Выйти из аккаунта
             </button>
         </section>
 
         <section>
             <h2>Пользователи онлайн</h2>
-
             <p>Сейчас на сайте:</p>
-
             <ul id="online-list"></ul>
         </section>
 
@@ -243,10 +270,12 @@
             <form id="chat-form">
                 <label for="chat-input">Ваше сообщение</label>
 
-                <input id="chat-input"
-                       maxlength="500"
-                       placeholder="Введите сообщение..."
-                       required>
+                <input
+                    id="chat-input"
+                    maxlength="500"
+                    placeholder="Введите сообщение..."
+                    required
+                >
 
                 <button type="submit">Отправить</button>
             </form>
@@ -254,16 +283,21 @@
 
     </div>
 
-    <a class="repository-btn"
-       href="https://github.com/Cloud-prgr/Cloud-prgr.github.io"
-       target="_blank"
-       rel="noopener noreferrer">
+    <a
+        class="repository-btn"
+        href="https://github.com/Cloud-prgr/Cloud-prgr.github.io"
+        target="_blank"
+        rel="noopener noreferrer"
+    >
         Открыть репозиторий GitHub
     </a>
 
-    <a href="/clicker/" class="flutter-btn">
-    🐹 Открыть Хомяк-кликер
-    </a>
+    <div class="flutter-container">
+        <a href="/clicker/" class="flutter-btn">
+            🐹 Открыть Хомяк-кликер
+        </a>
+    </div>
+
     <!-- Firebase SDK -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
@@ -321,28 +355,33 @@
         let notificationMessagesHandler = null;
         let notificationListenerVersion = 0;
 
-        // Регистрация Service Worker
         let notificationRegistrationPromise = null;
 
-        if ("serviceWorker" in navigator &&
-            "Notification" in window) {
+        // Проверка первого состояния авторизации
+        let firstAuthCheck = true;
 
+        // Имя пользователя
+        function getUserName(user) {
+            if (user.isAnonymous) {
+                return "Анонимный пользователь";
+            }
+
+            return user.displayName || "Пользователь";
+        }
+
+        // Регистрация Service Worker
+        if ("serviceWorker" in navigator && "Notification" in window) {
             notificationRegistrationPromise =
                 navigator.serviceWorker
                     .register("/firebase-notifications-sw.js")
-                    .then(function (registration) {
-
+                    .then(function(registration) {
                         notificationWorker = registration;
-
                         console.log(
                             "Service Worker уведомлений зарегистрирован."
                         );
-
                         return registration;
-
                     })
-                    .catch(function (error) {
-
+                    .catch(function(error) {
                         console.error(
                             "Ошибка регистрации Service Worker:",
                             error
@@ -352,34 +391,27 @@
                             "Не удалось зарегистрировать уведомления.";
 
                         return null;
-
                     });
-
         } else {
-
             notificationStatus.textContent =
                 "Браузер не поддерживает системные уведомления.";
-
         }
-
 
         // Сохранение пользователя в базе данных
         async function saveUserData(user, name = "") {
-
             await database.ref("users/" + user.uid).update({
-                name: name || user.displayName || "Пользователь",
+                name: name || getUserName(user),
                 email: user.email || "",
-                provider: user.providerData[0]?.providerId || "password",
+                provider: user.isAnonymous
+                    ? "anonymous"
+                    : (user.providerData[0]?.providerId || "password"),
                 lastLogin: firebase.database.ServerValue.TIMESTAMP
             });
-
         }
-
 
         // Регистрация
         document.querySelector("#register-form")
             .addEventListener("submit", async (event) => {
-
                 event.preventDefault();
 
                 message.textContent = "";
@@ -394,7 +426,6 @@
                     document.querySelector("#register-password").value;
 
                 try {
-
                     const result =
                         await auth.createUserWithEmailAndPassword(
                             email,
@@ -409,21 +440,15 @@
 
                     message.textContent =
                         "Регистрация прошла успешно.";
-
                 } catch (error) {
-
                     message.textContent =
                         "Ошибка регистрации: " + error.message;
-
                 }
-
             });
-
 
         // Вход по Email и паролю
         document.querySelector("#login-form")
             .addEventListener("submit", async (event) => {
-
                 event.preventDefault();
 
                 message.textContent = "";
@@ -435,46 +460,49 @@
                     document.querySelector("#login-password").value;
 
                 try {
-
                     await auth.signInWithEmailAndPassword(
                         email,
                         password
                     );
 
-                    message.textContent =
-                        "Вход выполнен успешно.";
-
+                    message.textContent = "Вход выполнен успешно.";
                 } catch (error) {
-
                     message.textContent =
                         "Ошибка входа: " + error.message;
-
                 }
-
             });
 
+        // Анонимный вход — только после нажатия кнопки
+        document.querySelector("#btn-anonymous")
+            .addEventListener("click", async () => {
+                message.textContent = "";
+
+                try {
+                    await auth.signInAnonymously();
+
+                    message.textContent =
+                        "Вы вошли анонимно.";
+                } catch (error) {
+                    message.textContent =
+                        "Ошибка анонимного входа: " + error.message;
+                }
+            });
 
         // Вход через Google или GitHub
         async function loginWithProvider(provider) {
-
             let authProvider;
 
             if (provider === "google") {
-
                 authProvider = new firebase.auth.GoogleAuthProvider();
 
                 authProvider.setCustomParameters({
                     prompt: "select_account"
                 });
-
             } else {
-
                 authProvider = new firebase.auth.GithubAuthProvider();
-
             }
 
             try {
-
                 const result =
                     await auth.signInWithPopup(authProvider);
 
@@ -484,44 +512,34 @@
                 );
 
                 message.textContent = "Вы успешно вошли!";
-
             } catch (error) {
-
                 console.error("Ошибка авторизации:", error);
 
                 message.textContent =
                     "Ошибка авторизации: " + error.message;
-
             }
-
         }
-
 
         document.querySelector("#btn-google")
             .addEventListener("click", () => {
                 loginWithProvider("google");
             });
 
-
         document.querySelector("#btn-github")
             .addEventListener("click", () => {
                 loginWithProvider("github");
             });
 
-
         // Отображение сообщений чата
         function startChat() {
-
             if (messagesListener) {
                 messagesRef.off("value", messagesListener);
             }
 
             messagesListener = (snapshot) => {
-
                 chatMessagesElement.innerHTML = "";
 
                 snapshot.forEach((child) => {
-
                     const data = child.val();
 
                     const item = document.createElement("div");
@@ -529,8 +547,7 @@
 
                     const name = document.createElement("div");
                     name.className = "chat-name";
-                    name.textContent =
-                        data.name || "Пользователь";
+                    name.textContent = data.name || "Пользователь";
 
                     const text = document.createElement("div");
                     text.textContent = data.text || "";
@@ -539,36 +556,27 @@
                     time.className = "chat-time";
 
                     if (data.createdAt) {
-
                         time.textContent =
-                            new Date(data.createdAt)
-                                .toLocaleString("ru-RU");
-
+                            new Date(data.createdAt).toLocaleString("ru-RU");
                     }
 
                     item.append(name, text, time);
-
                     chatMessagesElement.appendChild(item);
-
                 });
 
                 chatMessagesElement.scrollTop =
                     chatMessagesElement.scrollHeight;
-
             };
 
             messagesRef
                 .orderByChild("createdAt")
                 .limitToLast(50)
                 .on("value", messagesListener);
-
         }
-
 
         // Отправка сообщения
         document.querySelector("#chat-form")
             .addEventListener("submit", async (event) => {
-
                 event.preventDefault();
 
                 if (!currentUser) {
@@ -585,143 +593,95 @@
                 if (!text) return;
 
                 try {
-
                     await messagesRef.push({
-
                         uid: currentUser.uid,
-
-                        name: currentUser.displayName
-                            || "Пользователь",
-
+                        name: getUserName(currentUser),
                         text: text,
-
                         createdAt:
                             firebase.database.ServerValue.TIMESTAMP
-
                     });
 
                     input.value = "";
-
                     message.textContent = "";
-
                 } catch (error) {
-
                     message.textContent =
                         "Ошибка отправки сообщения: " + error.message;
-
                 }
-
             });
-
 
         // Отображение пользователей онлайн
         function startOnlineList() {
-
             if (onlineListener) {
                 onlineUsers.off("value", onlineListener);
             }
 
             onlineListener = (snapshot) => {
-
                 onlineList.innerHTML = "";
 
                 let count = 0;
 
                 snapshot.forEach((child) => {
-
                     const data = child.val();
 
                     if (data.connected === true) {
-
                         count++;
 
                         const item = document.createElement("li");
-
                         item.className = "online-user";
-
                         item.textContent =
                             data.name || "Пользователь";
 
                         onlineList.appendChild(item);
-
                     }
-
                 });
 
                 if (count === 0) {
-
-                    onlineList.textContent =
-                        "Пока никого нет.";
-
+                    onlineList.textContent = "Пока никого нет.";
                 }
-
             };
 
             onlineUsers.on("value", onlineListener);
-
         }
-
 
         // Регистрация присутствия пользователя
         async function startPresence(user) {
-
-            if (presenceConnectionRef &&
-                presenceConnectionListener) {
-
+            if (presenceConnectionRef && presenceConnectionListener) {
                 presenceConnectionRef.off(
                     "value",
                     presenceConnectionListener
                 );
-
             }
 
             presenceRef = onlineUsers.child(user.uid);
-
-            presenceConnectionRef =
-                database.ref(".info/connected");
+            presenceConnectionRef = database.ref(".info/connected");
 
             presenceConnectionListener = async (snapshot) => {
-
                 if (snapshot.val() !== true) return;
 
-                if (!currentUser ||
-                    currentUser.uid !== user.uid) return;
+                if (!currentUser || currentUser.uid !== user.uid) return;
 
                 try {
-
                     await presenceRef.onDisconnect().remove();
 
                     await presenceRef.set({
-
                         connected: true,
-
-                        name: user.displayName || "Пользователь"
-
+                        name: getUserName(user)
                     });
-
                 } catch (error) {
-
                     message.textContent =
                         "Ошибка статуса онлайн: " + error.message;
-
                 }
-
             };
 
             presenceConnectionRef.on(
                 "value",
                 presenceConnectionListener
             );
-
         }
-
 
         // Очистка присутствия перед выходом
         async function removePresence() {
-
-            if (presenceConnectionRef &&
-                presenceConnectionListener) {
-
+            if (presenceConnectionRef && presenceConnectionListener) {
                 presenceConnectionRef.off(
                     "value",
                     presenceConnectionListener
@@ -729,54 +689,39 @@
 
                 presenceConnectionRef = null;
                 presenceConnectionListener = null;
-
             }
 
             if (presenceRef) {
-
                 await presenceRef.onDisconnect().cancel();
-
                 await presenceRef.remove();
-
                 presenceRef = null;
-
             }
-
         }
-
 
         // Отключение отслеживания уведомлений
         function stopNotificationListener() {
-
             notificationListenerVersion++;
 
             if (notificationMessagesRef &&
                 notificationMessagesHandler) {
-
                 notificationMessagesRef.off(
                     "child_added",
                     notificationMessagesHandler
                 );
-
             }
 
             notificationMessagesRef = null;
             notificationMessagesHandler = null;
-
         }
-
 
         // Запуск отслеживания новых сообщений для уведомлений
         async function startNotificationListener(user) {
-
             if (!notificationWorker ||
                 !("Notification" in window) ||
                 Notification.permission !== "granted") {
-
                 return;
             }
 
-            // Останавливаем предыдущую подписку
             stopNotificationListener();
 
             const currentVersion = notificationListenerVersion;
@@ -786,18 +731,13 @@
                 .limitToLast(50);
 
             try {
-
-                // Получаем список сообщений, которые уже существуют
                 const initialSnapshot =
                     await messagesQuery.once("value");
 
-                // Проверяем, что пользователь всё ещё авторизован
                 if (currentVersion !== notificationListenerVersion ||
                     !currentUser ||
                     currentUser.uid !== user.uid) {
-
                     return;
-
                 }
 
                 const knownMessages = new Set();
@@ -806,10 +746,7 @@
                     knownMessages.add(child.key);
                 });
 
-                // Обрабатываем только сообщения, которых не было
-                // в первоначальном списке
-                notificationMessagesHandler = function (snapshot) {
-
+                notificationMessagesHandler = function(snapshot) {
                     if (knownMessages.has(snapshot.key)) {
                         return;
                     }
@@ -819,32 +756,21 @@
                     const data = snapshot.val();
 
                     if (!data) return;
-
-                    // Не уведомляем автора собственного сообщения
-                    if (data.uid === user.uid) {
-                        return;
-                    }
-
-                    if (!data.text) {
-                        return;
-                    }
+                    if (data.uid === user.uid) return;
+                    if (!data.text) return;
 
                     showNewMessageNotification(snapshot.key, data);
-
                 };
 
                 notificationMessagesRef = messagesQuery;
 
-                // Подключаем отслеживание новых сообщений
                 messagesQuery.on(
                     "child_added",
                     notificationMessagesHandler
                 );
 
                 console.log("Отслеживание уведомлений запущено.");
-
             } catch (error) {
-
                 console.error(
                     "Ошибка отслеживания уведомлений:",
                     error
@@ -852,19 +778,14 @@
 
                 notificationStatus.textContent =
                     "Не удалось запустить отслеживание сообщений.";
-
             }
-
         }
-
 
         // Показ системного уведомления
         function showNewMessageNotification(messageId, data) {
-
             if (!notificationWorker) return;
 
-            const senderName =
-                data.name || "Пользователь";
+            const senderName = data.name || "Пользователь";
 
             const messageText =
                 data.text.length > 120
@@ -880,75 +801,54 @@
                         url: "/firebase.html"
                     }
                 }
-            ).catch(function (error) {
-
+            ).catch(function(error) {
                 console.error(
                     "Ошибка показа уведомления:",
                     error
                 );
-
             });
-
         }
 
-
-        // Включение уведомлений по нажатию кнопки
+        // Включение уведомлений
         document.querySelector("#enable-notifications")
-            .addEventListener("click", async function () {
-
+            .addEventListener("click", async function() {
                 if (!("Notification" in window)) {
-
                     notificationStatus.textContent =
                         "Ваш браузер не поддерживает уведомления.";
-
                     return;
-
                 }
 
                 try {
-
-                    // Браузер запрашивает разрешение у пользователя
                     const permission =
                         await Notification.requestPermission();
 
                     if (permission !== "granted") {
-
                         notificationStatus.textContent =
                             "Разрешение на уведомления не предоставлено.";
-
                         return;
-
                     }
 
                     notificationStatus.textContent =
                         "Разрешение получено. Настраиваем уведомления...";
 
-                    // Дожидаемся регистрации Service Worker
                     const registration =
                         await notificationRegistrationPromise;
 
                     if (!registration) {
-
                         notificationStatus.textContent =
                             "Не удалось зарегистрировать Service Worker.";
-
                         return;
-
                     }
 
                     notificationWorker = registration;
 
                     if (currentUser) {
-
                         await startNotificationListener(currentUser);
-
                     }
 
                     notificationStatus.textContent =
                         "Уведомления включены.";
-
                 } catch (error) {
-
                     console.error(
                         "Ошибка включения уведомлений:",
                         error
@@ -956,111 +856,84 @@
 
                     notificationStatus.textContent =
                         "Ошибка включения уведомлений: " + error.message;
-
                 }
-
             });
-
 
         // Проверка авторизации
         auth.onAuthStateChanged(async (user) => {
-
             console.log("Firebase Auth State:", user);
+
+            // При первом открытии сайта завершаем старую сессию.
+            // Поэтому чат не откроется автоматически.
+            if (firstAuthCheck) {
+                firstAuthCheck = false;
+
+                if (user) {
+                    await auth.signOut();
+                    return;
+                }
+            }
 
             currentUser = user;
 
-            // При смене пользователя останавливаем старую подписку
             stopNotificationListener();
 
             if (user) {
-
                 authArea.style.display = "none";
                 app.style.display = "block";
 
                 document.querySelector("#profile-name").textContent =
-                    "Имя: " + (user.displayName || "Не указано");
+                    "Имя: " + getUserName(user);
 
                 document.querySelector("#profile-email").textContent =
                     "Email: " + (user.email || "Не указан");
 
                 try {
-
                     await saveUserData(user);
 
                     startChat();
-
                     startOnlineList();
-
                     startPresence(user);
 
-                    // Если разрешение уже выдавалось ранее,
-                    // запускаем уведомления автоматически
                     if ("Notification" in window &&
                         Notification.permission === "granted") {
-
                         const registration =
                             await notificationRegistrationPromise;
 
                         if (registration &&
                             currentUser &&
                             currentUser.uid === user.uid) {
-
                             notificationWorker = registration;
 
                             await startNotificationListener(user);
 
                             notificationStatus.textContent =
                                 "Уведомления включены.";
-
                         }
-
                     } else if ("Notification" in window) {
-
                         notificationStatus.textContent =
                             "Нажмите кнопку, чтобы включить уведомления.";
-
                     }
-
                 } catch (error) {
-
                     message.textContent =
                         "Ошибка работы с базой: " + error.message;
-
                 }
-
             } else {
-
                 authArea.style.display = "block";
                 app.style.display = "none";
 
-                // Отключаем прослушивание сообщений
                 if (messagesListener) {
-
-                    messagesRef.off(
-                        "value",
-                        messagesListener
-                    );
-
+                    messagesRef.off("value", messagesListener);
                     messagesListener = null;
-
                 }
 
-                // Отключаем список пользователей
                 if (onlineListener) {
-
-                    onlineUsers.off(
-                        "value",
-                        onlineListener
-                    );
-
+                    onlineUsers.off("value", onlineListener);
                     onlineListener = null;
-
                 }
 
-                // Отключаем отслеживание соединения
                 if (presenceConnectionRef &&
                     presenceConnectionListener) {
-
                     presenceConnectionRef.off(
                         "value",
                         presenceConnectionListener
@@ -1068,7 +941,6 @@
 
                     presenceConnectionRef = null;
                     presenceConnectionListener = null;
-
                 }
 
                 presenceRef = null;
@@ -1078,41 +950,25 @@
 
                 notificationStatus.textContent =
                     "Войдите в аккаунт, чтобы настроить уведомления.";
-
             }
-
         });
-
 
         // Выход из аккаунта
         document.querySelector("#btn-logout")
             .addEventListener("click", async () => {
-
                 try {
-
-                    // Сначала отключаем уведомления
                     stopNotificationListener();
-
-                    // Затем удаляем пользователя из списка онлайн
                     await removePresence();
-
-                    // Выходим из Firebase Authentication
                     await auth.signOut();
 
                     currentUser = null;
 
-                    message.textContent =
-                        "Вы вышли из аккаунта.";
-
+                    message.textContent = "Вы вышли из аккаунта.";
                 } catch (error) {
-
                     message.textContent =
                         "Ошибка выхода: " + error.message;
-
                 }
-
             });
-
     </script>
 
 </body>
