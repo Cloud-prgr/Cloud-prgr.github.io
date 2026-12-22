@@ -2,7 +2,28 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-void main() {
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
+
+import 'firebase_options.dart';
+
+bool firebaseInitialized = false;
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  try {
+    await Firebase.initializeApp(
+      options: DefaultFirebaseOptions.currentPlatform,
+    );
+
+    firebaseInitialized = true;
+    debugPrint('Firebase успешно подключён');
+  } catch (e) {
+    debugPrint('Ошибка подключения Firebase: $e');
+  }
+
   runApp(const MyApp());
 }
 
@@ -25,7 +46,27 @@ class MyApp extends StatelessWidget {
   }
 }
 
-// Экран загрузки сохранённого прогресса
+// Данные игры
+class GameData {
+  final SharedPreferences preferences;
+  final DatabaseReference? databaseReference;
+
+  final int coins;
+  final int clicks;
+  final int totalEarned;
+  final int upgradeLevel;
+
+  GameData({
+    required this.preferences,
+    required this.databaseReference,
+    required this.coins,
+    required this.clicks,
+    required this.totalEarned,
+    required this.upgradeLevel,
+  });
+}
+
+// Загрузка сохранения
 class LoadingScreen extends StatefulWidget {
   const LoadingScreen({super.key});
 
@@ -34,18 +75,89 @@ class LoadingScreen extends StatefulWidget {
 }
 
 class _LoadingScreenState extends State<LoadingScreen> {
-  late Future<SharedPreferences> preferences;
+  late Future<GameData> gameData;
 
   @override
   void initState() {
     super.initState();
-    preferences = SharedPreferences.getInstance();
+    gameData = loadGameData();
+  }
+
+  Future<GameData> loadGameData() async {
+    final preferences = await SharedPreferences.getInstance();
+
+    int coins = preferences.getInt('coins') ?? 0;
+    int clicks = preferences.getInt('clicks') ?? 0;
+    int totalEarned = preferences.getInt('totalEarned') ?? 0;
+    int upgradeLevel = preferences.getInt('upgradeLevel') ?? 0;
+
+    DatabaseReference? databaseReference;
+
+    if (firebaseInitialized) {
+      try {
+        // Создаём анонимного пользователя Firebase
+        UserCredential credential =
+            await FirebaseAuth.instance.signInAnonymously();
+
+        final user = credential.user!;
+
+        // У каждого пользователя своё сохранение
+        databaseReference = FirebaseDatabase.instance
+            .ref('flutter_clicker/${user.uid}');
+
+        // Загружаем данные из Firebase
+        final snapshot = await databaseReference.get();
+
+        if (snapshot.exists && snapshot.value is Map) {
+          final data = Map<dynamic, dynamic>.from(
+            snapshot.value as Map,
+          );
+
+          coins = (data['coins'] as num?)?.toInt() ?? coins;
+          clicks = (data['clicks'] as num?)?.toInt() ?? clicks;
+          totalEarned =
+              (data['totalEarned'] as num?)?.toInt() ?? totalEarned;
+          upgradeLevel =
+              (data['upgradeLevel'] as num?)?.toInt() ?? upgradeLevel;
+
+          debugPrint('Прогресс загружен из Firebase');
+        } else {
+          // Если сохранения ещё нет, отправляем локальные данные
+          await databaseReference.set({
+            'coins': coins,
+            'clicks': clicks,
+            'totalEarned': totalEarned,
+            'upgradeLevel': upgradeLevel,
+          });
+
+          debugPrint('Создано новое сохранение Firebase');
+        }
+      } catch (e) {
+        debugPrint('Ошибка работы с Firebase: $e');
+        databaseReference = null;
+      }
+    }
+
+    // Обновляем локальное сохранение
+    await preferences.setInt('coins', coins);
+    await preferences.setInt('clicks', clicks);
+    await preferences.setInt('totalEarned', totalEarned);
+    await preferences.setInt('upgradeLevel', upgradeLevel);
+
+    return GameData(
+      preferences: preferences,
+      databaseReference: databaseReference,
+      coins: coins,
+      clicks: clicks,
+      totalEarned: totalEarned,
+      upgradeLevel: upgradeLevel,
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<SharedPreferences>(
-      future: preferences,
+    return FutureBuilder<GameData>(
+      future: gameData,
       builder: (context, snapshot) {
         if (snapshot.connectionState == ConnectionState.waiting) {
           return const Scaffold(
@@ -63,7 +175,7 @@ class _LoadingScreenState extends State<LoadingScreen> {
           );
         }
 
-        return GameScreen(preferences: snapshot.data!);
+        return GameScreen(data: snapshot.data!);
       },
     );
   }
@@ -71,11 +183,11 @@ class _LoadingScreenState extends State<LoadingScreen> {
 
 // Основной экран игры
 class GameScreen extends StatefulWidget {
-  final SharedPreferences preferences;
+  final GameData data;
 
   const GameScreen({
     super.key,
-    required this.preferences,
+    required this.data,
   });
 
   @override
@@ -96,18 +208,35 @@ class _GameScreenState extends State<GameScreen> {
   void initState() {
     super.initState();
 
-    coins = widget.preferences.getInt('coins') ?? 0;
-    clicks = widget.preferences.getInt('clicks') ?? 0;
-    totalEarned = widget.preferences.getInt('totalEarned') ?? 0;
-    upgradeLevel = widget.preferences.getInt('upgradeLevel') ?? 0;
+    coins = widget.data.coins;
+    clicks = widget.data.clicks;
+    totalEarned = widget.data.totalEarned;
+    upgradeLevel = widget.data.upgradeLevel;
   }
 
-  // Сохранение прогресса
+  // Сохранение прогресса локально и в Firebase
   Future<void> saveProgress() async {
-    await widget.preferences.setInt('coins', coins);
-    await widget.preferences.setInt('clicks', clicks);
-    await widget.preferences.setInt('totalEarned', totalEarned);
-    await widget.preferences.setInt('upgradeLevel', upgradeLevel);
+    await widget.data.preferences.setInt('coins', coins);
+    await widget.data.preferences.setInt('clicks', clicks);
+    await widget.data.preferences.setInt('totalEarned', totalEarned);
+    await widget.data.preferences.setInt('upgradeLevel', upgradeLevel);
+
+    final reference = widget.data.databaseReference;
+
+    if (reference != null) {
+      try {
+        await reference.set({
+          'coins': coins,
+          'clicks': clicks,
+          'totalEarned': totalEarned,
+          'upgradeLevel': upgradeLevel,
+        });
+
+        debugPrint('Прогресс сохранён в Firebase');
+      } catch (e) {
+        debugPrint('Не удалось сохранить прогресс в Firebase: $e');
+      }
+    }
   }
 
   // Нажатие на хомяка
@@ -182,7 +311,6 @@ class _GameScreenState extends State<GameScreen> {
               ),
               const SizedBox(height: 30),
 
-              // Кнопка-хомяк
               GestureDetector(
                 onTap: tapHamster,
                 child: Container(
@@ -220,7 +348,6 @@ class _GameScreenState extends State<GameScreen> {
               ),
               const SizedBox(height: 30),
 
-              // Переход в магазин
               SizedBox(
                 width: 230,
                 child: ElevatedButton.icon(
