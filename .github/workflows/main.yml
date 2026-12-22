@@ -11,6 +11,10 @@ on:
 
 permissions:
   contents: write
+  
+concurrency:
+  group: flutter-build
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -59,8 +63,8 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add clicker
-          git commit -m "Update Flutter Web application [skip ci]" || echo "No changes to commit"
+          git add -A
+          git commit -m "Update Flutter Web and Android application [skip ci]" || echo "No changes to commit"
 
           git pull --rebase origin main
           git push
