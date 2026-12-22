@@ -54,12 +54,12 @@ jobs:
           cp -R build/web/. clicker/
 
       # Публикуем Web-версию в репозиторий
-      - name: Commit Web version
+      - name: Commit Web and Android files
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add clicker
-          git commit -m "Update Flutter Web application [skip ci]" || echo "No changes to commit"
+          git add clicker android .metadata
+          git commit -m "Save Flutter Android project [skip ci]" || echo "No changes to commit"
           git push
 
       # Сохраняем Web как артефакт
