@@ -1,0 +1,40 @@
+{
+  "project_info": {
+    "project_number": "1094977056812",
+    "firebase_url": "https://login-41fa5-default-rtdb.firebaseio.com",
+    "project_id": "login-41fa5",
+    "storage_bucket": "login-41fa5.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1094977056812:android:8fc098ed9fe6c0d3066189",
+        "android_client_info": {
+          "package_name": "com.cloudprgr.flutter_application_1"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "1094977056812-gei74n1pupqspku1ith9at4sdf1geal5.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyB_M0p4aBN0PCge95xcAaTLMGqppd0jLhk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "1094977056812-gei74n1pupqspku1ith9at4sdf1geal5.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
